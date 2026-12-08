@@ -11,6 +11,9 @@ Read these before planning or changing anything:
   questions, the four dimensionality quantities, the step-by-step plan, and open decisions.
 - `docs/data_requirements.md`: what can be built without images or a GPU, what needs which data,
   and which design decisions the data-free work should settle.
+- `docs/step<N>_plan.md`: detailed plan for a step (tasks, tests, checkpoint).
+- `docs/step<N>_*.md` results docs: findings and recommendations at each checkpoint. Step 2 results
+  (`docs/step2_estimators.md`) are awaiting partner review.
 
 Keep `docs/` as the source of truth. When a design decision is made or a plan step finishes,
 update the relevant doc rather than recording it only in code or chat.
@@ -21,7 +24,9 @@ update the relevant doc rather than recording it only in code or chat.
 uv sync                       # CPU analysis environment
 uv sync --extra features      # adds torch/torchvision/timm for feature extraction
 ./scripts/fetch_reference.sh  # Sorscher's code -> reference/sorscher/, concept list -> data/
-uv run pytest                 # all tests; markers needs_data / needs_gpu for data-dependent tests
+uv run pytest                 # unit tests; markers needs_data / needs_gpu for data-dependent tests
+uv run pytest --nbmake notebooks/  # run every notebook from a clean kernel
+uv run nbstripout --install   # once per clone: strip notebook outputs on commit
 ```
 
 ## Code conventions
@@ -31,6 +36,12 @@ uv run pytest                 # all tests; markers needs_data / needs_gpu for da
 - Every random choice takes an explicit seed; file lists are sorted. Record layer, weights,
   preprocessing and projection seed in `FeatureSet.meta`.
 - New estimators get unit tests on synthetic data of known dimension before use on real features.
+- Split by purpose: reusable code lives in `src/fsdim/` and its unit tests in `tests/` (pytest);
+  exploratory studies and figures live in `notebooks/`. Notebooks import from `fsdim` and never
+  redefine its functions. Each notebook ends its sections with `assert` cells for the
+  expectations it relies on; these supplement the pytest suite, never replace it.
+- Notebooks must run from a clean kernel (`pytest --nbmake`). Commit them without outputs;
+  figures go to `results/`.
 - Each plan step ends at a gate (see the proposal and data requirements doc). Stop and report
   at a gate instead of continuing to the next step.
 - Never commit `data/`, `features/`, `results/` or `reference/sorscher/`. Sorscher's repo has no
