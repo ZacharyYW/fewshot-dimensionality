@@ -1,0 +1,11 @@
+# Environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Large or external artifacts (never commit)
+data/
+features/
+results/
+reference/sorscher/
