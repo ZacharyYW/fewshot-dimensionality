@@ -1,0 +1,107 @@
+# Dimensionality measures and few-shot learning: study proposal
+
+Dec 8, 2026 · @Zachary Y
+
+## Motivation
+
+We ask which definition of representational dimensionality best predicts few-shot concept learning, using measures that can be compared across models and brains.
+
+- [Sorscher et al. (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9618072) measure each concept manifold's dimensionality with a participation ratio. Higher values help few-shot learning, while the paper notes that low dimensionality favors recognizing familiar objects. They also report that ImageNet-1k accuracy tracks few-shot accuracy on novel concepts across networks (r = 0.92).
+- [Yu et al. (2026)](https://arxiv.org/html/2601.22722v1) find that lower local intrinsic dimension predicts better model–model alignment, model–brain alignment and ImageNet-1k performance. The relation weakens at larger neighborhood scales and may even change sign.
+
+The two results point in different directions for "dimensionality": higher is better for Sorscher's measure, lower is better for Yu's. They measure different things on different tasks, so this is not yet a contradiction. Testing both on the same task shows whether it is one.
+
+## Research questions and hypotheses
+
+The main question is which dimensionality measures best predict few-shot accuracy on Sorscher's task.
+
+1. **Does local intrinsic dimension predict few-shot accuracy?** Hypothesis: lower local intrinsic dimension goes with higher accuracy, extending Yu's generalization result.
+2. **Which predicts better, intrinsic dimension or participation ratio?** We compare direction and strength on the same models and concepts. Sorscher's theory predicts that higher per-concept participation ratio helps.
+3. **Does the scope of the measurement matter?** For each measure, we compare computing it per concept and then averaging with computing it once on all examples pooled.
+
+## Dimensionality measures
+
+Crossing two measures with two scopes gives four quantities.
+
+| Measure | Per concept, then averaged | Pooled over all examples |
+| --- | --- | --- |
+| Participation ratio (linear spread of variance) | Sorscher's concept dimensionality | The course's participation ratio |
+| Intrinsic dimension (nearest-neighbor maximum likelihood) | Neighbors drawn only from the same concept | Neighbors drawn from any concept, as in Yu |
+
+Participation ratio, where λ are the eigenvalues of the covariance of the chosen set of examples:
+
+```latex
+D_{PR} = \frac{\left(\sum_i \lambda_i\right)^2}{\sum_i \lambda_i^2}
+```
+
+Local intrinsic dimension at point x with K neighbors, where T\_j is the distance to the j-th neighbor. It is then averaged over points:
+
+```latex
+\hat{m}_K(x) = \left[\frac{1}{K-1}\sum_{j=1}^{K-1}\log\frac{T_K(x)}{T_j(x)}\right]^{-1}
+```
+
+"Local" (the size of K) and "per concept" (which points may be neighbors) are separate choices. Yu's main analysis uses K = 100.
+
+## Design
+
+Each model is scored on four dimensionality quantities and on few-shot accuracy, and we then compare how well each quantity predicts accuracy.
+
+- **Models:** those used in both papers. Sorscher's include ResNet50, AlexNet, VGG, SimCLR and CLIP. Yu's include ConvNeXt, ViT, ResNet and ResMLP families.
+- **Concepts:** held-out concepts as in Sorscher, who used 1,000 ImageNet-21k concepts. If compute requires, we use a smaller random subset.
+- **Task:** 5-shot prototype learning between pairs of concepts. Each test image is assigned to the nearer class mean.
+- **Analysis:** correlate each quantity with 5-shot accuracy across models, and compare predictive strength. We also recompute the recognition accuracy versus few-shot accuracy correlation.
+- **Baseline floor:** the same metrics computed on raw pixels.
+
+## What each outcome would mean
+
+The study is informative even if the expected result holds, because the comparison between measures goes beyond it.
+
+| Outcome | Interpretation |
+| --- | --- |
+| Lower local intrinsic dimension predicts higher accuracy | The expected result. The contribution is then how it compares with participation ratio and across scopes. |
+| No relation, or higher dimension predicts higher accuracy | Yu's generalization result does not carry over to few-shot learning, which would change our expectation. |
+| One measure predicts clearly better | The definition of dimensionality matters for this task. |
+| Per-concept and pooled versions disagree | Within-concept and whole-dataset geometry should not be reported interchangeably. |
+
+A likely reviewer critique is that the first outcome is predictable from prior work. Research questions 2 and 3 are our answer to it.
+
+## Step-by-step plan
+
+We replicate first, then change one thing at a time. Each step ends with a check to pass before moving on.
+
+### Phase 1: Replicate
+
+1. **Set up Sorscher's code.** Run [their repository](https://github.com/bsorsch/geometry-fewshot-learning), starting with `Embeddings.ipynb`, `embeddings.py` and `generalization_error.py` (chosen by filename; the README is empty). Get GPU and ImageNet-21k access. *Check:* one ResNet50 runs end to end on a few concepts.
+2. **Reproduce 5-shot accuracy.** Use ResNet50 on a small set of their novel concepts (`evaluation_class_wnids.npy` appears to list them). *Check:* accuracy is near the reported 98.6%, allowing for the subset.
+3. **Reproduce Figure 1E.** Plot ImageNet-1k accuracy against few-shot accuracy across their networks. *Check:* a strong positive correlation (reported r = 0.92).
+4. **Reproduce Yu's Figure 4A and the generalization part of 4C.** Plot intrinsic dimension against K, then its correlation with ImageNet-1k performance across K. Use Natural Scenes Dataset images, as they did. We found no code link, so we write the estimator ourselves and test it on synthetic data of known dimension. *Check:* a negative correlation at small K that weakens as K grows.
+
+### Phase 2: Build one shared pipeline
+
+5. **Separate feature extraction from analysis.** Save each model's features once, then run every metric from the saved files. Record layer, preprocessing and any random projection (Sorscher projects to 2,048 dimensions). *Check:* steps 2 and 3 give the same numbers through the new pipeline.
+6. **Add the four dimensionality quantities.** Participation ratio and intrinsic dimension, each per concept and pooled. *Check:* the per-concept participation ratio matches Sorscher's code.
+
+### Phase 3: Move to our questions
+
+7. **Switch intrinsic dimension to the concept images.** Compare it with the values from step 4. *Check:* we know whether model rankings change with the image set.
+8. **Add Yu's models.** First settle the held-out concept question below. *Check:* every model has a documented training set and layer.
+9. **Pilot.** Use a few models and a concept subset. *Check:* estimates are stable across two random subsets, and compute for the full run is known.
+10. **Full run and comparison.** Correlate each quantity with 5-shot accuracy across models, with uncertainty intervals, and add the baseline floor.
+
+## Roles
+
+We share study design and code setup. We will assign specific roles once the work is clearer.
+
+## Proposed changes to decide on
+
+None of these is part of the design above yet.
+
+- [ ] **Keep concepts truly held out.** Some of Yu's models are pretrained on ImageNet-12k or 22k, which overlaps Sorscher's ImageNet-21k concepts. Options: restrict to ImageNet-1k-trained models, or choose concepts no model was trained on. LAION and CLIP training data may also contain these concepts.
+- [ ] **Rethink the pixel floor.** Pixel metrics do not change from model to model, so they cannot be correlated across models. They can serve as an accuracy floor and for comparisons across concepts. Untrained networks, which Sorscher also used, could be an across-model floor.
+- [ ] **Match sample sizes across scopes.** Both estimators depend on the number of points. Also compute the pooled version on a random subset the size of one concept.
+- [ ] **Vary K.** Yu's result depends on neighborhood scale. Per concept, K must stay below the number of images per concept.
+- [ ] **Size the subset with a pilot.** For example, 100 concepts at 500 images each is 50,000 images per model, a tenth of the full set.
+
+## Open questions
+
+- [ ] Is a brain comparison part of this study or a later one? Sorscher used macaque IT and V4 responses to 64 synthetic concepts. Yu used human fMRI from the Natural Scenes Dataset.
