@@ -12,8 +12,10 @@ Read these before planning or changing anything:
 - `docs/data_requirements.md`: what can be built without images or a GPU, what needs which data,
   and which design decisions the data-free work should settle.
 - `docs/step<N>_plan.md`: detailed plan for a step (tasks, tests, checkpoint).
-- `docs/step<N>_*.md` results docs: findings and recommendations at each checkpoint. Step 2 results
-  (`docs/step2_estimators.md`) are awaiting partner review.
+- `docs/step<N>_*.md` results docs: findings and recommendations at each checkpoint.
+- The proposal's "Implementation order" table tracks which build step is current, and its
+  "Decided changes" section lists design decisions already made. Don't re-open those without
+  new evidence.
 
 Keep `docs/` as the source of truth. When a design decision is made or a plan step finishes,
 update the relevant doc rather than recording it only in code or chat.

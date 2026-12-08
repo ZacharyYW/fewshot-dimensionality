@@ -1,6 +1,6 @@
 # Step 2 results: estimator behavior (Checkpoint A)
 
-Status: **awaiting review by both partners.** Plan: `docs/step2_plan.md`. Code:
+Status: **accepted Dec 8, 2026.** All recommendations below were adopted; see "Decided changes" in the proposal. Plan: `docs/step2_plan.md`. Code:
 `src/fsdim/dimension.py`, tests in `tests/test_dimension.py`, studies in
 `notebooks/step2_estimator_behavior.ipynb` (figures in `results/step2/`, regenerate by running it).
 
@@ -83,7 +83,7 @@ us. ⚑
 2. **Absolute values should not be compared across scopes**, only each scope's correlation with
    accuracy across models. This matches the design, which already correlates across models.
 
-## Recommendations (to decide at review)
+## Recommendations (accepted Dec 8, 2026)
 
 | Open item | Recommendation | Basis |
 | --- | --- | --- |

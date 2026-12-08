@@ -17,7 +17,7 @@ The main question is which dimensionality measures best predict few-shot accurac
 
 1. **Does local intrinsic dimension predict few-shot accuracy?** Hypothesis: lower local intrinsic dimension goes with higher accuracy, extending Yu's generalization result.
 2. **Which predicts better, intrinsic dimension or participation ratio?** We compare direction and strength on the same models and concepts. Sorscher's theory predicts that higher per-concept participation ratio helps.
-3. **Does the scope of the measurement matter?** For each measure, we compare computing it per concept and then averaging with computing it once on all examples pooled.
+3. **Does the scope of the measurement matter?** For each measure, we compare computing it per concept and then averaging with computing it once on all examples pooled. Prediction from synthetic data (`docs/step2_estimators.md`, S4): pooled participation ratio falls as concepts become more separable while per-concept participation ratio does not, so pooled participation ratio may correlate *negatively* with few-shot accuracy even where per-concept participation ratio correlates positively. Pooled intrinsic dimension at small K should mostly track per-concept intrinsic dimension.
 
 ## Dimensionality measures
 
@@ -40,7 +40,7 @@ Local intrinsic dimension at point x with K neighbors, where T\_j is the distanc
 \hat{m}_K(x) = \left[\frac{1}{K-1}\sum_{j=1}^{K-1}\log\frac{T_K(x)}{T_j(x)}\right]^{-1}
 ```
 
-"Local" (the size of K) and "per concept" (which points may be neighbors) are separate choices. Yu's main analysis uses K = 100.
+"Local" (the size of K) and "per concept" (which points may be neighbors) are separate choices. Yu uses K = 50 for the ImageNet-generalization result, K = 100 for their scale analysis and K = 1000 for brain alignment.
 
 ## Design
 
@@ -69,6 +69,20 @@ A likely reviewer critique is that the first outcome is predictable from prior w
 
 We replicate first, then change one thing at a time. Each step ends with a check to pass before moving on.
 
+### Implementation order
+
+The phases below are the overall roadmap. We build them in this order, starting with the work that needs no data (see `docs/data_requirements.md`). Each step has a plan doc and, once finished, a results doc in `docs/`.
+
+| Build step | Content | Roadmap steps | Docs | Status |
+| --- | --- | --- | --- | --- |
+| 0 | Data and GPU access | 1 | `data_requirements.md` | In progress |
+| 1 | Repo skeleton and feature-file format | 5 | `README.md` | Done |
+| 2 | Dimensionality estimators, tests, behavior studies | 6, estimator part of 4 | `step2_plan.md`, `step2_estimators.md` | Done, accepted Dec 8 |
+| 3 | Few-shot prototype learning, tests, behavior studies | 2 (code) | `step3_plan.md` | Planned, next |
+| 4 | Feature extraction smoke test (ResNet50) | 1 | | Needs data |
+| 5 | Reproduce 5-shot accuracy on a concept subset | 2 | | Needs data |
+| 6 | Four quantities on real features; reproduce Figure 1E | 3, 6 | | Needs data |
+
 ### Phase 1: Replicate
 
 1. **Set up Sorscher's code.** Run [their repository](https://github.com/bsorsch/geometry-fewshot-learning), starting with `Embeddings.ipynb`, `embeddings.py` and `generalization_error.py` (chosen by filename; the README is empty). Get GPU and ImageNet-21k access. *Check:* one ResNet50 runs end to end on a few concepts.
@@ -92,15 +106,25 @@ We replicate first, then change one thing at a time. Each step ends with a check
 
 We share study design and code setup. We will assign specific roles once the work is clearer.
 
+## Decided changes
+
+Accepted Dec 8, 2026, from the step 2 results (`docs/step2_estimators.md`; S1–S4 are the synthetic studies there). These are part of the design.
+
+- [x] **Match sample sizes within each scope, not across scopes.** Hold the number of points and K fixed across models within each scope. Do not subsample the pooled set to one concept's size: that is harmless for participation ratio but changes what intrinsic dimension measures, because neighbors then span concepts (S4). Intrinsic dimension rises 40% from 500 to 5,000 points, participation ratio 5% (S2), so absolute values are not compared across scopes, only each scope's correlation with accuracy across models.
+- [x] **Exactly P images per concept.** After removing duplicate images, subsample every concept to exactly P (e.g. 500) and drop concepts with fewer, since intrinsic dimension depends on the number of points (S2).
+- [x] **Vary K.** Sweep K ∈ {10, 20, 50, 100} pooled and K ∈ {10, 20, 50} per concept (K must stay below P). K = 50 is primary, matching Yu's ImageNet-generalization result.
+- [x] **Estimator convention.** Report Yu's uncorrected estimator (1/(K−1)) as primary; it does not change rankings at a fixed K. Use the K−2 correction only when comparing values across different K (S1).
+- [x] **No random projection for dimensionality measures.** Compute both measures on unprojected features. Projection to 2,048 dims lowers participation ratio by about PR·M/(M + PR + 1) and intrinsic dimension by ~6% (S3). If storage forces projection, project every model, including narrow ones, to one width. Revisit once real participation-ratio values are known.
+
 ## Proposed changes to decide on
 
 None of these is part of the design above yet.
 
 - [ ] **Keep concepts truly held out.** Some of Yu's models are pretrained on ImageNet-12k or 22k, which overlaps Sorscher's ImageNet-21k concepts. Options: restrict to ImageNet-1k-trained models, or choose concepts no model was trained on. LAION and CLIP training data may also contain these concepts.
 - [ ] **Rethink the pixel floor.** Pixel metrics do not change from model to model, so they cannot be correlated across models. They can serve as an accuracy floor and for comparisons across concepts. Untrained networks, which Sorscher also used, could be an across-model floor.
-- [ ] **Match sample sizes across scopes.** Both estimators depend on the number of points. Also compute the pooled version on a random subset the size of one concept.
-- [ ] **Vary K.** Yu's result depends on neighborhood scale. Per concept, K must stay below the number of images per concept.
-- [ ] **Size the subset with a pilot.** For example, 100 concepts at 500 images each is 50,000 images per model, a tenth of the full set.
+- [ ] **Size the subset with a pilot.** For example, 100 concepts at 500 images each is 50,000 images per model, a tenth of the full set. Step 3 measures the few-shot compute cost that this depends on.
+- [ ] **Control for model quality.** Report partial correlations controlling for ImageNet-1k accuracy, since better models may score better on every measure.
+- [ ] **Number of models.** The across-model correlation has one data point per model. A power simulation should check how many models are needed to tell two measures apart, or whether to add a within-model analysis across concept pairs.
 
 ## Open questions
 
