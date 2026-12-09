@@ -11,9 +11,20 @@ Read these before planning or changing anything:
   questions, the four dimensionality quantities, the step-by-step plan, and open decisions.
 - `docs/data_requirements.md`: what can be built without images or a GPU, what needs which data,
   and which design decisions the data-free work should settle.
+- `docs/updates.md`: dated log of what changed, decisions with reasons, and open questions that
+  need an answer. Read the newest entry first.
 
 Keep `docs/` as the source of truth. When a design decision is made or a plan step finishes,
 update the relevant doc rather than recording it only in code or chat.
+
+## Git rules
+
+- Work on a branch, not `main`; merge into `main` through a pull request.
+- `git pull origin main` into your branch before starting and before merging.
+- Never force-push and never rewrite history on `main`.
+- On a merge conflict, keep both sides' content unless they truly contradict; if unsure, stop
+  and ask.
+- After a change, add an entry to the top of `docs/updates.md`.
 
 ## Commands
 

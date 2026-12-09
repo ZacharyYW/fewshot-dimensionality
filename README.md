@@ -3,6 +3,8 @@
 Dimensionality measures and few-shot concept learning. See [the proposal](docs/Dimensionality%20measures%20and%20few-shot%20learning%20study%20proposal.md) and
 [docs/data_requirements.md](docs/data_requirements.md).
 
+Latest status, decisions and open questions: [docs/updates.md](docs/updates.md) (newest first).
+
 ## Setup
 
 ```bash
