@@ -22,6 +22,9 @@ need an answer from ZacharyYW (see "Open").
 - Optional `data` dependency group (`uv sync --extra data`).
 - Proposal and `docs/data_requirements.md` updated; README and CLAUDE.md list the data commands.
 - This log, `AGENTS.md`, and git rules in `CLAUDE.md` (branch `docs-updates`).
+- `docs/data_requirements.md`: fallback if there is no shared Oscar folder (images stay in
+  wung-josh's Oscar space, features shared through Drive), and how a lab copy of ImageNet
+  would be used (select concept folders by wnid; a selection script is still to be written).
 
 ### Decisions (and why)
 - Drop the 8 evaluation concepts that are ImageNet-1k classes, leaving 992. They are not held out
@@ -48,5 +51,6 @@ need an answer from ZacharyYW (see "Open").
    for `features.py`?
 
 ### Next
-- A shared Oscar project folder for both of us (to ask CCV).
+- A shared Oscar project folder for both of us (ask course staff, then CCV). Not required:
+  see the fallback in `docs/data_requirements.md`.
 - ImageNet-21k access (ask course staff first; otherwise Hugging Face on Oscar).

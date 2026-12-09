@@ -69,8 +69,14 @@ The two meet at `FeatureSet` files, so analysis never waits on raw data.
 
 - Downloads and feature extraction run on Oscar as batch jobs, not on laptops. A laptop has no
   CUDA GPU and the ImageNet download reads hundreds of GB.
-- Data is downloaded once and shared: ask CCV for a project folder both of us can read and
-  write. Oscar scratch may be purged, so final images and features must not live only there.
+- Data is downloaded once and shared: ask the course staff (then CCV) for an Oscar project
+  folder both of us can read and write. Oscar scratch may be purged, so final images and
+  features must not live only there.
+- If there is no shared folder: images stay in wung-josh's own Oscar space (a non-purged
+  folder if the account has one, per CCV's storage docs), since only the data side needs them.
+  Only `FeatureSet` files are shared, through a shared Drive folder, and analysis runs from those.
+  If scratch is wiped, the fetch scripts rebuild the same images (deterministic), at the cost
+  of download time. CCV may also allow read access to one personal folder.
 - `slurm/template.sbatch` is a generic job file with placeholders. Filled-in copies are named
   `slurm/*.local.sbatch` and are git-ignored, as are `slurm/logs/`.
 - Packages for the fetch scripts are in the optional `data` group: `uv sync --extra data`.
@@ -92,7 +98,11 @@ Concept check (`scripts/check_concepts.py`, public class lists from timm at a pi
 
 Getting the images, in order of preference:
 
-1. The lab's or CCV's copy on Oscar, if one exists (ask course staff, then CCV).
+1. The lab's or CCV's copy on Oscar, if one exists (ask course staff, then CCV). Such copies
+   are usually one folder (or one `.tar`) per concept, named by wnid. Use: for each id in
+   `data/heldout_concepts.npy`, find its folder, take a seeded subset with
+   `fsdim.concepts.sample_images`, and link (not copy) the files into `data/imagenet21k/<wnid>/`.
+   This needs a small selection script, not written yet, once the copy's layout is known.
 2. Otherwise `timm/imagenet-22k-wds` on Hugging Face (accept the ImageNet terms, then
    `huggingface-cli login` on Oscar). It is ~1.2 TB in 4,096 shuffled shards with no
    per-concept download, so `scripts/fetch_imagenet21k.py` streams one shard at a time, keeps
