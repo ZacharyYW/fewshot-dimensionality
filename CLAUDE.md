@@ -22,6 +22,7 @@ uv sync                       # CPU analysis environment
 uv sync --extra features      # adds torch/torchvision/timm for feature extraction
 ./scripts/fetch_reference.sh  # Sorscher's code -> reference/sorscher/, concept list -> data/
 uv run pytest                 # all tests; markers needs_data / needs_gpu for data-dependent tests
+uv sync --extra data          # packages for scripts/check_concepts.py, fetch_nsd.py, fetch_imagenet21k.py
 ```
 
 ## Code conventions
@@ -33,6 +34,8 @@ uv run pytest                 # all tests; markers needs_data / needs_gpu for da
 - New estimators get unit tests on synthetic data of known dimension before use on real features.
 - Each plan step ends at a gate (see the proposal and data requirements doc). Stop and report
   at a gate instead of continuing to the next step.
+- Never commit filled-in Slurm job files (`slurm/*.local.sbatch`) or anything with personal
+  usernames, paths, accounts or tokens; only `slurm/template.sbatch` is committed.
 - Never commit `data/`, `features/`, `results/` or `reference/sorscher/`. Sorscher's repo has no
   license: compare against it through `tests/reference_impl.py`, don't copy it in.
 

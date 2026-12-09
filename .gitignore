@@ -9,3 +9,7 @@ data/
 features/
 results/
 reference/sorscher/
+
+# Filled-in Slurm job files and logs (only slurm/template.sbatch is committed)
+slurm/*.local.sbatch
+slurm/logs/
