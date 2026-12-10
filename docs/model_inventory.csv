@@ -37,5 +37,5 @@ resmlp_12_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,76.660,"timm resul
 resmlp_24_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,79.380,"timm results-imagenet.csv @b8ad33f, 224px",,
 resmlp_36_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,79.772,"timm results-imagenet.csv @b8ad33f, 224px",,
 resmlp_big_24_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),768,81.034,"timm results-imagenet.csv @b8ad33f, 224px",,
-simclr_resnet50,ResNet (self-supervised),Sorscher,TBD,"ImageNet-1k images, no labels",2048,TBD,TBD (linear-probe accuracy),,weights source not chosen; not in timm
-clip,CLIP,Sorscher,TBD,web image-text data,,,,,"POTENTIALLY INCLUDED (in Sorscher Fig. 1): training data cannot be checked for the held-out concepts, so if used, report all results with and without CLIP"
+simclr_resnet50,ResNet (self-supervised),Sorscher,converted TF checkpoint,"ImageNet-1k images, no labels",2048,69.1,"SimCLR v1 paper / google-research/simclr (linear probe; 68.9 after conversion, per tonylins/simclr-converter)",,"Google's official SimCLR v1 ResNet-50 (1x) checkpoint, converted to PyTorch with github.com/tonylins/simclr-converter (resnet50-1x.pth); not in timm"
+clip,CLIP,Sorscher,TBD,web image-text data,,,,,"INCLUDED (in Sorscher Fig. 1). Training data cannot be checked for the held-out concepts, so report all results with and without CLIP. Variant (e.g. RN50 or ViT-B/32) still to pick"

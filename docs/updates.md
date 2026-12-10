@@ -21,10 +21,11 @@ exact weights, penultimate feature width and published ImageNet-1k top-1. 5 are 
   a project under two weeks); no shared folder. Images downloaded once; features shared via Drive.
 
 ### Open — needs an answer
-1. SimCLR: which released weights to use (not in timm)? Candidate: Google's official SimCLR v1
-   ResNet-50 (1x), converted to PyTorch with github.com/tonylins/simclr-converter (68.9% top-1).
-2. CLIP is in Sorscher's Fig. 1. Listed as potentially included: if used, report every result with
-   and without CLIP, since its training data cannot be checked for the held-out concepts. OK?
+1. SimCLR (decided): Google's official SimCLR v1 ResNet-50 (1x), converted to PyTorch with
+   github.com/tonylins/simclr-converter (69.1% top-1; 68.9% after conversion).
+2. CLIP (decided): included, as in Sorscher's Fig. 1. Report every result with and without CLIP,
+   since its training data cannot be checked for the held-out concepts. Still open: which CLIP
+   variant (e.g. RN50 or ViT-B/32).
 3. Layer: the CSV assumes the penultimate layer, as in Sorscher's code. Agreed for features.py?
 
 ## 2026-12-08 — wung-josh — data setup (commit d810c72) and this log
