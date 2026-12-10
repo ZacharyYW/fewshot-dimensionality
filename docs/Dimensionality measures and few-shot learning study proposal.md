@@ -1,6 +1,6 @@
 # Dimensionality measures and few-shot learning: study proposal
 
-Dec 8, 2026 · @Zachary Y
+Dec 8, 2026 · @Zachary Y · @Joshua W
 
 ## Motivation
 
@@ -51,6 +51,7 @@ Each model is scored on four dimensionality quantities and on few-shot accuracy,
 - **Task:** 5-shot prototype learning between pairs of concepts. Each test image is assigned to the nearer class mean.
 - **Analysis:** correlate each quantity with 5-shot accuracy across models, and compare predictive strength. We also recompute the recognition accuracy versus few-shot accuracy correlation.
 - **Baseline floor:** the same metrics computed on raw pixels.
+- **Untrained controls:** a randomly initialized copy of every distinct architecture in the model set (30, listed in `docs/model_inventory.csv`), each with a recorded seed, plus two extra seeds for ResNet50 and ViT-B/16 to measure variation from initialization alone. They are analyzed separately from the trained models, not pooled with them: if a measure predicts few-shot accuracy among untrained networks too, the relation reflects architecture rather than learning. Sorscher used one untrained ResNet50 as a floor.
 
 ## What each outcome would mean
 
@@ -100,7 +101,7 @@ The phases below are the overall roadmap. We build them in this order, starting 
 7. **Switch intrinsic dimension to the concept images.** Compare it with the values from step 4. *Check:* we know whether model rankings change with the image set.
 8. **Add Yu's models.** Only their ImageNet-1k-trained versions (held-out decision below). *Check:* every model has a documented training set and layer.
 9. **Pilot.** Use a few models and a concept subset. *Check:* estimates are stable across two random subsets, and compute for the full run is known.
-10. **Full run and comparison.** Correlate each quantity with 5-shot accuracy across models, with uncertainty intervals, and add the baseline floor.
+10. **Full run and comparison.** Correlate each quantity with 5-shot accuracy across models, with uncertainty intervals, and add the baseline floor. Repeat the correlation within the untrained controls.
 
 ## Roles
 
@@ -122,7 +123,7 @@ None of these is part of the design above yet.
 
 - [x] **Keep concepts truly held out.** Decided: drop the 8 evaluation concepts that are ImageNet-1k classes (992 remain) and use only ImageNet-1k-trained models. The class-list check found that 993 of the 1,000 concepts are ImageNet-12k classes and all 1,000 are ImageNet-22k classes, so 12k- and 22k-pretrained models have seen nearly all of them, and only 7 concepts are unseen by every model. CLIP (in Sorscher's set) is included even though its web training data cannot be checked against class lists; every result is reported with and without it. LAION models: still open.
 - [ ] **Backup if the ImageNet-21k images are not available in time.** Run the few-shot task on another concept dataset that can be downloaded directly (e.g. THINGS), reported as a departure from Sorscher. Steps 1–3 would then no longer be a replication.
-- [ ] **Rethink the pixel floor.** Pixel metrics do not change from model to model, so they cannot be correlated across models. They can serve as an accuracy floor and for comparisons across concepts. Untrained networks, which Sorscher also used, could be an across-model floor.
+- [x] **Rethink the pixel floor.** Decided: keep raw pixels only as an accuracy floor and for comparisons across concepts, since pixel metrics do not change from model to model and cannot be correlated across models. The across-model floor is the untrained controls in the design above.
 - [ ] **Size the subset with a pilot.** For example, 100 concepts at 500 images each is 50,000 images per model, a tenth of the full set. Step 3 measures the few-shot compute cost that this depends on.
 - [ ] **Control for model quality.** Report partial correlations controlling for ImageNet-1k accuracy, since better models may score better on every measure.
 - [ ] **Number of models.** The across-model correlation has one data point per model. A power simulation should check how many models are needed to tell two measures apart, or whether to add a within-model analysis across concept pairs.

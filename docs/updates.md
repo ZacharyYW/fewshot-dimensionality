@@ -4,7 +4,30 @@ Dated log of what changed, decisions with reasons, and open questions. Newest en
 Add an entry at the top after each change. Design decisions also go in the proposal or
 `docs/data_requirements.md`, which stay the source of truth.
 
-## 2026-12-10 — wung-josh — model inventory (draft, for review)
+## 2026-12-10 — wung-josh — untrained controls
+
+**Summary:** Untrained (randomly initialized) copies of every distinct architecture are added as
+controls, and `resmlp_big_24` is dropped.
+
+### Changed
+- `docs/model_inventory.csv`: 34 untrained rows (`paper` = control): one per distinct
+  architecture (30), seed 0, plus seeds 1 and 2 for resnet50 and vit_base_patch16_224. DeiT and
+  AugReg ViT share architectures, as do the ResNet tv/A1/SimCLR rows, so each gets one control.
+  Untrained versions of the 5 pilot architectures are marked pilot. Table is now 39 trained + 34
+  untrained = 73 rows.
+- `resmlp_big_24_224.fb_in1k` removed: about a quarter of all extraction compute (~100 GFLOPs
+  per image) for one extra data point.
+- Proposal: "Untrained controls" added to the design; step 10 repeats the correlation within the
+  controls. Controls are analyzed separately, not pooled with trained models, since pooling would
+  inflate the correlation through the large accuracy gap.
+
+- Proposal: "Rethink the pixel floor" marked decided: pixels stay as an accuracy floor only; the
+  untrained controls are the across-model floor.
+- Proposal byline: @Joshua W added after @Zachary Y.
+
+### Open — needs an answer
+1. Untrained CLIP is not included until the CLIP variant is chosen.
+
 
 **Summary:** `docs/model_inventory.csv` lists 40 candidate models, all ImageNet-1k-trained, with
 exact weights, penultimate feature width and published ImageNet-1k top-1. 5 are marked as the pilot.
