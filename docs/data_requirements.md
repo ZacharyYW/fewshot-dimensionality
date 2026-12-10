@@ -69,14 +69,12 @@ The two meet at `FeatureSet` files, so analysis never waits on raw data.
 
 - Downloads and feature extraction run on Oscar as batch jobs, not on laptops. A laptop has no
   CUDA GPU and the ImageNet download reads hundreds of GB.
-- Data is downloaded once and shared: ask the course staff (then CCV) for an Oscar project
-  folder both of us can read and write. Oscar scratch may be purged, so final images and
-  features must not live only there.
-- If there is no shared folder: images stay in wung-josh's own Oscar space (a non-purged
-  folder if the account has one, per CCV's storage docs), since only the data side needs them.
-  Only `FeatureSet` files are shared, through a shared Drive folder, and analysis runs from those.
-  If scratch is wiped, the fetch scripts rebuild the same images (deterministic), at the cost
-  of download time. CCV may also allow read access to one personal folder.
+- Storage: Oscar scratch (`$FSDIM_DATA` set to a folder in `~/scratch`). The course staff
+  confirmed scratch is fine, since the project lasts under two weeks. No shared folder.
+- Data is downloaded once, by wung-josh, since only the data side needs images. Only
+  `FeatureSet` files are shared, through a shared Drive folder, and analysis runs from those.
+- If scratch is wiped, the fetch scripts rebuild the same images (deterministic), at the cost
+  of download time. Back up feature files to Drive.
 - `slurm/template.sbatch` is a generic job file with placeholders. Filled-in copies are named
   `slurm/*.local.sbatch` and are git-ignored, as are `slurm/logs/`.
 - Packages for the fetch scripts are in the optional `data` group: `uv sync --extra data`.

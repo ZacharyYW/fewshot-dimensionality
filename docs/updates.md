@@ -4,6 +4,29 @@ Dated log of what changed, decisions with reasons, and open questions. Newest en
 Add an entry at the top after each change. Design decisions also go in the proposal or
 `docs/data_requirements.md`, which stay the source of truth.
 
+## 2026-12-10 — wung-josh — model inventory (draft, for review)
+
+**Summary:** `docs/model_inventory.csv` lists 40 candidate models, all ImageNet-1k-trained, with
+exact weights, penultimate feature width and published ImageNet-1k top-1. 5 are marked as the pilot.
+
+### Changed
+- `docs/model_inventory.csv` (new). Accuracies: timm's `results-imagenet.csv` at commit b8ad33f
+  (224 px); AlexNet from torchvision's published weights. Widths checked with timm.
+- Families: ResNet 18–152 (torchvision weights as in Sorscher's code, and timm A1 weights), VGG
+  11–19, AlexNet, and the other ImageNet-1k networks in Sorscher's Fig. 1 (Wide ResNet50,
+  ResNeXt50, DenseNet161, MobileNet v2, GoogLeNet), ConvNeXt atto–large, DeiT and AugReg ViT (ImageNet-1k only), ResMLP 12–big.
+- Pilot: alexnet, resnet50.tv_in1k, vgg16.tv_in1k, convnext_tiny.fb_in1k,
+  vit_base_patch16_224.augreg_in1k.
+- `docs/data_requirements.md`: storage is Oscar scratch (course staff confirmed it is fine for
+  a project under two weeks); no shared folder. Images downloaded once; features shared via Drive.
+
+### Open — needs an answer
+1. SimCLR: which released weights to use (not in timm)? Candidate: Google's official SimCLR v1
+   ResNet-50 (1x), converted to PyTorch with github.com/tonylins/simclr-converter (68.9% top-1).
+2. CLIP is in Sorscher's Fig. 1. Listed as potentially included: if used, report every result with
+   and without CLIP, since its training data cannot be checked for the held-out concepts. OK?
+3. Layer: the CSV assumes the penultimate layer, as in Sorscher's code. Agreed for features.py?
+
 ## 2026-12-08 — wung-josh — data setup (commit d810c72) and this log
 
 **Summary:** Data scripts added; held-out concept set and model choice changed. Four questions
