@@ -1,0 +1,41 @@
+model,family,paper,library,trained_on,penultimate_width,imagenet1k_top1,top1_source,pilot,notes
+alexnet,AlexNet,Sorscher,torchvision,ImageNet-1k (labels),4096,56.522,torchvision AlexNet_Weights.IMAGENET1K_V1,yes,not in timm; penultimate = fc7
+resnet18.tv_in1k,ResNet,Sorscher + Yu,timm,ImageNet-1k (labels),512,69.752,"timm results-imagenet.csv @b8ad33f, 224px",,"original torchvision weights, as in Sorscher's code"
+resnet34.tv_in1k,ResNet,Sorscher + Yu,timm,ImageNet-1k (labels),512,73.298,"timm results-imagenet.csv @b8ad33f, 224px",,"original torchvision weights, as in Sorscher's code"
+resnet50.tv_in1k,ResNet,Sorscher + Yu,timm,ImageNet-1k (labels),2048,76.156,"timm results-imagenet.csv @b8ad33f, 224px",yes,"original torchvision weights, as in Sorscher's code"
+resnet101.tv_in1k,ResNet,Sorscher + Yu,timm,ImageNet-1k (labels),2048,77.404,"timm results-imagenet.csv @b8ad33f, 224px",,"original torchvision weights, as in Sorscher's code"
+resnet152.tv_in1k,ResNet,Sorscher + Yu,timm,ImageNet-1k (labels),2048,78.330,"timm results-imagenet.csv @b8ad33f, 224px",,"original torchvision weights, as in Sorscher's code"
+resnet18.a1_in1k,ResNet,Yu,timm,ImageNet-1k (labels),512,71.504,"timm results-imagenet.csv @b8ad33f, 224px",,timm A1 training recipe
+resnet34.a1_in1k,ResNet,Yu,timm,ImageNet-1k (labels),512,76.420,"timm results-imagenet.csv @b8ad33f, 224px",,timm A1 training recipe
+resnet50.a1_in1k,ResNet,Yu,timm,ImageNet-1k (labels),2048,80.382,"timm results-imagenet.csv @b8ad33f, 224px",,timm A1 training recipe
+resnet101.a1_in1k,ResNet,Yu,timm,ImageNet-1k (labels),2048,81.494,"timm results-imagenet.csv @b8ad33f, 224px",,timm A1 training recipe
+resnet152.a1_in1k,ResNet,Yu,timm,ImageNet-1k (labels),2048,81.998,"timm results-imagenet.csv @b8ad33f, 224px",,timm A1 training recipe
+vgg11.tv_in1k,VGG,Sorscher,timm,ImageNet-1k (labels),4096,69.050,"timm results-imagenet.csv @b8ad33f, 224px",,"penultimate = fc7 (4096), as in Sorscher's code"
+vgg13.tv_in1k,VGG,Sorscher,timm,ImageNet-1k (labels),4096,69.950,"timm results-imagenet.csv @b8ad33f, 224px",,"penultimate = fc7 (4096), as in Sorscher's code"
+vgg16.tv_in1k,VGG,Sorscher,timm,ImageNet-1k (labels),4096,71.594,"timm results-imagenet.csv @b8ad33f, 224px",yes,"penultimate = fc7 (4096), as in Sorscher's code"
+vgg19.tv_in1k,VGG,Sorscher,timm,ImageNet-1k (labels),4096,72.400,"timm results-imagenet.csv @b8ad33f, 224px",,"penultimate = fc7 (4096), as in Sorscher's code"
+wide_resnet50_2.tv_in1k,ResNet (wide),Sorscher,timm,ImageNet-1k (labels),2048,78.486,"timm results-imagenet.csv @b8ad33f, 224px",,"torchvision weights, in Sorscher Fig. 1"
+resnext50_32x4d.tv_in1k,ResNeXt,Sorscher,timm,ImageNet-1k (labels),2048,77.632,"timm results-imagenet.csv @b8ad33f, 224px",,"torchvision weights, in Sorscher Fig. 1"
+densenet161.tv_in1k,DenseNet,Sorscher,timm,ImageNet-1k (labels),2208,77.384,"timm results-imagenet.csv @b8ad33f, 224px",,"torchvision weights, in Sorscher Fig. 1"
+mobilenet_v2,MobileNet,Sorscher,torchvision,ImageNet-1k (labels),1280,71.878,torchvision MobileNet_V2_Weights.IMAGENET1K_V1,,in Sorscher Fig. 1 as 'mobilenet'; v2 assumed (the version in torchvision 0.6 that their code loads)
+googlenet,GoogLeNet,Sorscher,torchvision,ImageNet-1k (labels),1024,69.778,torchvision GoogLeNet_Weights.IMAGENET1K_V1,,in Sorscher Fig. 1; not in timm
+convnext_atto.d2_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),320,75.672,"timm results-imagenet.csv @b8ad33f, 224px",,
+convnext_femto.d1_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),384,77.498,"timm results-imagenet.csv @b8ad33f, 224px",,
+convnext_pico.d1_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),512,79.516,"timm results-imagenet.csv @b8ad33f, 224px",,
+convnext_nano.d1h_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),640,80.762,"timm results-imagenet.csv @b8ad33f, 224px",,
+convnext_tiny.fb_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),768,82.066,"timm results-imagenet.csv @b8ad33f, 224px",yes,
+convnext_small.fb_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),768,83.144,"timm results-imagenet.csv @b8ad33f, 224px",,
+convnext_base.fb_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),1024,83.838,"timm results-imagenet.csv @b8ad33f, 224px",,
+convnext_large.fb_in1k,ConvNeXt,Yu,timm,ImageNet-1k (labels),1536,84.304,"timm results-imagenet.csv @b8ad33f, 224px",,
+deit_tiny_patch16_224.fb_in1k,ViT,Yu,timm,ImageNet-1k (labels),192,72.190,"timm results-imagenet.csv @b8ad33f, 224px",,DeiT: ViT trained on ImageNet-1k only
+deit_small_patch16_224.fb_in1k,ViT,Yu,timm,ImageNet-1k (labels),384,79.856,"timm results-imagenet.csv @b8ad33f, 224px",,DeiT: ViT trained on ImageNet-1k only
+deit_base_patch16_224.fb_in1k,ViT,Yu,timm,ImageNet-1k (labels),768,81.980,"timm results-imagenet.csv @b8ad33f, 224px",,DeiT: ViT trained on ImageNet-1k only
+vit_small_patch16_224.augreg_in1k,ViT,Yu,timm,ImageNet-1k (labels),384,78.842,"timm results-imagenet.csv @b8ad33f, 224px",,"AugReg, ImageNet-1k only (not the in21k versions)"
+vit_base_patch16_224.augreg_in1k,ViT,Yu,timm,ImageNet-1k (labels),768,79.154,"timm results-imagenet.csv @b8ad33f, 224px",yes,"AugReg, ImageNet-1k only (not the in21k versions)"
+vit_base_patch32_224.augreg_in1k,ViT,Yu,timm,ImageNet-1k (labels),768,74.908,"timm results-imagenet.csv @b8ad33f, 224px",,"AugReg, ImageNet-1k only (not the in21k versions)"
+resmlp_12_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,76.660,"timm results-imagenet.csv @b8ad33f, 224px",,
+resmlp_24_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,79.380,"timm results-imagenet.csv @b8ad33f, 224px",,
+resmlp_36_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,79.772,"timm results-imagenet.csv @b8ad33f, 224px",,
+resmlp_big_24_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),768,81.034,"timm results-imagenet.csv @b8ad33f, 224px",,
+simclr_resnet50,ResNet (self-supervised),Sorscher,TBD,"ImageNet-1k images, no labels",2048,TBD,TBD (linear-probe accuracy),,weights source not chosen; not in timm
+clip,CLIP,Sorscher,TBD,web image-text data,,,,,"POTENTIALLY INCLUDED (in Sorscher Fig. 1): training data cannot be checked for the held-out concepts, so if used, report all results with and without CLIP"

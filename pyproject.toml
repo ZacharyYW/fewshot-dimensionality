@@ -18,6 +18,14 @@ features = [
     "timm>=1.0",
     "pillow>=10",
 ]
+# Only needed for the data fetch scripts (scripts/fetch_nsd.py, scripts/fetch_imagenet21k.py).
+data = [
+    "h5py>=3.10",
+    "fsspec>=2024.2",
+    "aiohttp>=3.9",
+    "huggingface_hub>=0.23",
+    "pillow>=10",
+]
 
 [dependency-groups]
 dev = [

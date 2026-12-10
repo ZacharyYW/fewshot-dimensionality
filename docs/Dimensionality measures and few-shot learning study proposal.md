@@ -46,8 +46,8 @@ Local intrinsic dimension at point x with K neighbors, where T\_j is the distanc
 
 Each model is scored on four dimensionality quantities and on few-shot accuracy, and we then compare how well each quantity predicts accuracy.
 
-- **Models:** those used in both papers. Sorscher's include ResNet50, AlexNet, VGG, SimCLR and CLIP. Yu's include ConvNeXt, ViT, ResNet and ResMLP families.
-- **Concepts:** held-out concepts as in Sorscher, who used 1,000 ImageNet-21k concepts. If compute requires, we use a smaller random subset.
+- **Models:** those used in both papers. Sorscher's include ResNet50, AlexNet, VGG, SimCLR and CLIP. Yu's include ConvNeXt, ViT, ResNet and ResMLP families. For the few-shot study, only ImageNet-1k-trained models (see the held-out decision below).
+- **Concepts:** held-out concepts as in Sorscher, who used 1,000 ImageNet-21k concepts. 8 of them are ImageNet-1k classes, so we use the other 992 (`scripts/check_concepts.py`). If compute requires, we use a smaller random subset.
 - **Task:** 5-shot prototype learning between pairs of concepts. Each test image is assigned to the nearer class mean.
 - **Analysis:** correlate each quantity with 5-shot accuracy across models, and compare predictive strength. We also recompute the recognition accuracy versus few-shot accuracy correlation.
 - **Baseline floor:** the same metrics computed on raw pixels.
@@ -85,10 +85,10 @@ The phases below are the overall roadmap. We build them in this order, starting 
 
 ### Phase 1: Replicate
 
-1. **Set up Sorscher's code.** Run [their repository](https://github.com/bsorsch/geometry-fewshot-learning), starting with `Embeddings.ipynb`, `embeddings.py` and `generalization_error.py` (chosen by filename; the README is empty). Get GPU and ImageNet-21k access. *Check:* one ResNet50 runs end to end on a few concepts.
+1. **Set up Sorscher's code.** Run [their repository](https://github.com/bsorsch/geometry-fewshot-learning), starting with `Embeddings.ipynb`, `embeddings.py` and `generalization_error.py` (chosen by filename; the README is empty). Get GPU access on Oscar and the ImageNet-21k images for the 992 concepts (see `docs/data_requirements.md`). These images are the main data bottleneck: every research question needs them. *Check:* one ResNet50 runs end to end on a few concepts.
 2. **Reproduce 5-shot accuracy.** Use ResNet50 on a small set of their novel concepts (`evaluation_class_wnids.npy` appears to list them). *Check:* accuracy is near the reported 98.6%, allowing for the subset.
 3. **Reproduce Figure 1E.** Plot ImageNet-1k accuracy against few-shot accuracy across their networks. *Check:* a strong positive correlation (reported r = 0.92).
-4. **Reproduce Yu's Figure 4A and the generalization part of 4C.** Plot intrinsic dimension against K, then its correlation with ImageNet-1k performance across K. Use Natural Scenes Dataset images, as they did. We found no code link, so we write the estimator ourselves and test it on synthetic data of known dimension. *Check:* a negative correlation at small K that weakens as K grows.
+4. **Reproduce Yu's Figure 4A and the generalization part of 4C.** Plot intrinsic dimension against K, then its correlation with ImageNet-1k performance across K. Use Natural Scenes Dataset images, as they did. They released no code (their repository is empty), so we write the estimator ourselves and test it on synthetic data of known dimension. *Check:* a negative correlation at small K that weakens as K grows.
 
 ### Phase 2: Build one shared pipeline
 
@@ -98,7 +98,7 @@ The phases below are the overall roadmap. We build them in this order, starting 
 ### Phase 3: Move to our questions
 
 7. **Switch intrinsic dimension to the concept images.** Compare it with the values from step 4. *Check:* we know whether model rankings change with the image set.
-8. **Add Yu's models.** First settle the held-out concept question below. *Check:* every model has a documented training set and layer.
+8. **Add Yu's models.** Only their ImageNet-1k-trained versions (held-out decision below). *Check:* every model has a documented training set and layer.
 9. **Pilot.** Use a few models and a concept subset. *Check:* estimates are stable across two random subsets, and compute for the full run is known.
 10. **Full run and comparison.** Correlate each quantity with 5-shot accuracy across models, with uncertainty intervals, and add the baseline floor.
 
@@ -120,7 +120,8 @@ Accepted Dec 8, 2026, from the step 2 results (`docs/step2_estimators.md`; S1–
 
 None of these is part of the design above yet.
 
-- [ ] **Keep concepts truly held out.** Some of Yu's models are pretrained on ImageNet-12k or 22k, which overlaps Sorscher's ImageNet-21k concepts. Options: restrict to ImageNet-1k-trained models, or choose concepts no model was trained on. LAION and CLIP training data may also contain these concepts.
+- [x] **Keep concepts truly held out.** Decided: drop the 8 evaluation concepts that are ImageNet-1k classes (992 remain) and use only ImageNet-1k-trained models. The class-list check found that 993 of the 1,000 concepts are ImageNet-12k classes and all 1,000 are ImageNet-22k classes, so 12k- and 22k-pretrained models have seen nearly all of them, and only 7 concepts are unseen by every model. Still open: CLIP (in Sorscher's set) and LAION models are trained on web data that cannot be checked against class lists; report them separately or drop them.
+- [ ] **Backup if the ImageNet-21k images are not available in time.** Run the few-shot task on another concept dataset that can be downloaded directly (e.g. THINGS), reported as a departure from Sorscher. Steps 1–3 would then no longer be a replication.
 - [ ] **Rethink the pixel floor.** Pixel metrics do not change from model to model, so they cannot be correlated across models. They can serve as an accuracy floor and for comparisons across concepts. Untrained networks, which Sorscher also used, could be an across-model floor.
 - [ ] **Size the subset with a pilot.** For example, 100 concepts at 500 images each is 50,000 images per model, a tenth of the full set. Step 3 measures the few-shot compute cost that this depends on.
 - [ ] **Control for model quality.** Report partial correlations controlling for ImageNet-1k accuracy, since better models may score better on every measure.
@@ -128,4 +129,5 @@ None of these is part of the design above yet.
 
 ## Open questions
 
+- [ ] Step order: `docs/data_requirements.md` places the Yu reproduction (step 4) after "Gate C", which this proposal does not define. Which order is current?
 - [ ] Is a brain comparison part of this study or a later one? Sorscher used macaque IT and V4 responses to 64 synthetic concepts. Yu used human fMRI from the Natural Scenes Dataset.
