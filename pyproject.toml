@@ -28,7 +28,12 @@ data = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "ipykernel>=7.4.0",
+    "nbmake>=1.5.5",
+    "nbstripout>=0.9.2",
+    "pytest>=8",
+]
 
 [build-system]
 requires = ["hatchling"]

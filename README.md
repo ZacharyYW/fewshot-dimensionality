@@ -11,7 +11,9 @@ Latest status, decisions and open questions: [docs/updates.md](docs/updates.md) 
 uv sync                       # analysis env (CPU)
 uv sync --extra features      # + torch/timm for feature extraction
 ./scripts/fetch_reference.sh  # Sorscher's reference code + 1000-concept list (git-ignored)
+uv run nbstripout --install  # once per clone: strip notebook outputs on commit
 uv run pytest
+uv run pytest --nbmake notebooks/
 ```
 
 Data (run on Oscar; see docs/data_requirements.md for access and the full plan):
@@ -35,6 +37,7 @@ to `slurm/<name>.local.sbatch` (git-ignored) and fill in the placeholders.
 - `src/fsdim/dimension.py`: participation ratio and MLE intrinsic dimension (stubs, step 2)
 - `src/fsdim/fewshot.py`: m-shot prototype learning (stubs, step 3)
 - `src/fsdim/analysis.py`: across-model correlations (stubs, step 6)
+- `notebooks/`: behavior studies and figures (outputs stripped on commit)
 - `tests/reference_impl.py`: transcriptions of Sorscher's functions for parity tests
 - `scripts/check_concepts.py`: which evaluation concepts are truly held out
 - `scripts/fetch_nsd.py`: NSD shared1000 images, read remotely without the 39.6 GB file
