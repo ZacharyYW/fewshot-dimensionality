@@ -36,14 +36,14 @@ vit_base_patch32_224.augreg_in1k,ViT,Yu,timm,ImageNet-1k (labels),768,74.908,"ti
 resmlp_12_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,76.660,"timm results-imagenet.csv @b8ad33f, 224px",,
 resmlp_24_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,79.380,"timm results-imagenet.csv @b8ad33f, 224px",,
 resmlp_36_224.fb_in1k,ResMLP,Yu,timm,ImageNet-1k (labels),384,79.772,"timm results-imagenet.csv @b8ad33f, 224px",,
-simclr_resnet50,ResNet (self-supervised),Sorscher,converted TF checkpoint,"ImageNet-1k images, no labels",2048,69.1,"SimCLR v1 paper / google-research/simclr (linear probe; 68.9 after conversion, per tonylins/simclr-converter)",,"Google's official SimCLR v1 ResNet-50 (1x) checkpoint, converted to PyTorch with github.com/tonylins/simclr-converter (resnet50-1x.pth); not in timm"
-clip,CLIP,Sorscher,TBD,web image-text data,,,,,"INCLUDED (in Sorscher Fig. 1). Training data cannot be checked for the held-out concepts, so report all results with and without CLIP. Variant (e.g. RN50 or ViT-B/32) still to pick"
+resnet50_clip.openai,CLIP,Sorscher,timm,web image-text data (OpenAI CLIP),,,,,"In Sorscher Fig. 1. Training data cannot be checked for the held-out concepts, so report all results with and without CLIP. Width depends on the layer chosen (image embedding or before the projection)"
+vit_base_patch32_clip_224.openai,CLIP,Sorscher,timm,web image-text data (OpenAI CLIP),,,,,"In Sorscher Fig. 1. Training data cannot be checked for the held-out concepts, so report all results with and without CLIP. Width depends on the layer chosen (image embedding or before the projection)"
 alexnet.untrained_s0,AlexNet,control,torchvision,none (random init),4096,,,yes,"untrained control: same architecture as alexnet; random init, seed 0"
 resnet18.untrained_s0,ResNet,control,timm,none (random init),512,,,,"untrained control: same architecture as resnet18.tv_in1k / .a1_in1k; random init, seed 0"
 resnet34.untrained_s0,ResNet,control,timm,none (random init),512,,,,"untrained control: same architecture as resnet34.tv_in1k / .a1_in1k; random init, seed 0"
-resnet50.untrained_s0,ResNet,control,timm,none (random init),2048,,,yes,"untrained control: same architecture as resnet50.tv_in1k / .a1_in1k / simclr_resnet50; random init, seed 0"
-resnet50.untrained_s1,ResNet,control,timm,none (random init),2048,,,,"untrained control: same architecture as resnet50.tv_in1k / .a1_in1k / simclr_resnet50; random init, seed 1; extra seed to measure variation from initialization alone"
-resnet50.untrained_s2,ResNet,control,timm,none (random init),2048,,,,"untrained control: same architecture as resnet50.tv_in1k / .a1_in1k / simclr_resnet50; random init, seed 2; extra seed to measure variation from initialization alone"
+resnet50.untrained_s0,ResNet,control,timm,none (random init),2048,,,yes,"untrained control: same architecture as resnet50.tv_in1k / .a1_in1k; random init, seed 0"
+resnet50.untrained_s1,ResNet,control,timm,none (random init),2048,,,,"untrained control: same architecture as resnet50.tv_in1k / .a1_in1k; random init, seed 1; extra seed to measure variation from initialization alone"
+resnet50.untrained_s2,ResNet,control,timm,none (random init),2048,,,,"untrained control: same architecture as resnet50.tv_in1k / .a1_in1k; random init, seed 2; extra seed to measure variation from initialization alone"
 resnet101.untrained_s0,ResNet,control,timm,none (random init),2048,,,,"untrained control: same architecture as resnet101.tv_in1k / .a1_in1k; random init, seed 0"
 resnet152.untrained_s0,ResNet,control,timm,none (random init),2048,,,,"untrained control: same architecture as resnet152.tv_in1k / .a1_in1k; random init, seed 0"
 vgg11.untrained_s0,VGG,control,timm,none (random init),4096,,,,"untrained control: same architecture as vgg11.tv_in1k; random init, seed 0"
