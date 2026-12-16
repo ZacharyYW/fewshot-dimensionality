@@ -138,10 +138,14 @@ def _build_model(model_name: str):
     if arch in TORCHVISION_WEIGHTS:
         enum_name, member = TORCHVISION_WEIGHTS[arch].split(".")
         weights = getattr(torchvision.models, enum_name)[member]
-        if arch == "googlenet":
-            # aux_logits=False: no auxiliary classifiers; same main network either way.
-            model = torchvision.models.googlenet(weights=weights if pretrained else None,
-                                                 aux_logits=False, init_weights=not pretrained)
+        if arch == "googlenet" and pretrained:
+            # With weights, torchvision loads and then drops the auxiliary classifiers itself;
+            # it rejects an explicit aux_logits=False.
+            model = torchvision.models.googlenet(weights=weights)
+        elif arch == "googlenet":
+            # Untrained: no auxiliary classifiers; same main network either way.
+            model = torchvision.models.googlenet(weights=None, aux_logits=False,
+                                                 init_weights=True)
         else:
             model = getattr(torchvision.models, arch)(weights=weights if pretrained else None)
         # Replace the final classifier layer with "pass through", so the output is the
