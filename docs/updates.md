@@ -4,6 +4,37 @@ Dated log of what changed, decisions with reasons, and open questions. Newest en
 Add an entry at the top after each change. Design decisions also go in the proposal or
 `docs/data_requirements.md`, which stay the source of truth.
 
+## 2026-12-16 — wung-josh — extraction done; results script; pixel floor
+
+**Summary:** Features for all 73 models (39 trained, 34 untrained) are extracted.
+`scripts/compute_results.py` turns them into one results row per model, and a raw-pixel
+accuracy floor is added.
+
+### Changed
+- Extraction: 989 concepts x 100 images = 98,900 images per model, the same images in the same
+  order for every model. 3 concepts had fewer than 100 images and are dropped (n03396997,
+  n03366464, n04156814). Pretrained GoogLeNet loading fixed (`src/fsdim/features.py`).
+- `scripts/compute_results.py` (new): removes duplicate images and fixes the images per concept
+  once for all models (`--select`), then per model computes participation ratio and local
+  intrinsic dimension, per concept and pooled, at the K values in the proposal, and m-shot
+  accuracy at m = 1, 2, 3, 5, 10 with 5 episodes per pair (Sorscher's notebook values).
+  `--combine` writes `results/results.csv`. The column list is in the script's docstring.
+- `src/fsdim/fewshot.py`: `pairwise_error_matrix` takes an optional `rows` argument so the pairs
+  can be split across processes; the result is unchanged.
+- Pixel floor: `pixels` row in `docs/model_inventory.csv` (`paper` = floor): 32x32 RGB in
+  [0, 1], flattened (3,072 values), no network. Extracted with
+  `scripts/extract_features.py --models pixels`. It is an accuracy floor only (proposal,
+  "Rethink the pixel floor"), so it is excluded from the across-model correlations; the
+  `floor` column in `results.csv` marks it.
+
+### Open — needs an answer
+1. CLIP has no ImageNet-1k top-1 in the inventory, because it is not trained on ImageNet labels.
+   The partial correlation controlling for ImageNet-1k accuracy therefore drops the two CLIP
+   models unless a number is chosen for them (for example, CLIP's published zero-shot
+   ImageNet accuracy). Which number, if any?
+2. Images per concept after duplicate removal: `compute_results.py --select` prints how many
+   concepts survive at each value; the value used is recorded in `results/selection.json`.
+
 ## 2026-12-10 — wung-josh — untrained controls
 
 **Summary:** Untrained (randomly initialized) copies of every distinct architecture are added as
