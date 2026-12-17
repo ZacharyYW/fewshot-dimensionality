@@ -88,6 +88,8 @@ TORCHVISION_WEIGHTS = {
     "mobilenet_v2": "MobileNet_V2_Weights.IMAGENET1K_V1",
 }
 CLIP_SUFFIX = ".openai"  # timm's OpenAI CLIP image encoders, e.g. resnet50_clip.openai
+PIXELS = "pixels"  # raw-pixel accuracy floor (no network)
+PIXEL_SIZE = 32    # pixels per side: 32 x 32 x 3 = 3,072 values, within the range of model widths
 
 
 def parse_model_name(model_name: str) -> tuple[str, bool, int | None]:
@@ -134,6 +136,21 @@ def _build_model(model_name: str):
     arch, pretrained, seed = parse_model_name(model_name)
     if seed is not None:
         torch.manual_seed(seed)
+
+    if arch == PIXELS:
+        # Accuracy floor: the image itself, no network. Shorter side resized to
+        # PIXEL_SIZE (antialiased), center crop, RGB values in [0, 1], flattened.
+        model = torch.nn.Flatten()
+        transform = torchvision.transforms.Compose([
+            torchvision.transforms.Resize(PIXEL_SIZE, antialias=True),
+            torchvision.transforms.CenterCrop(PIXEL_SIZE),
+            torchvision.transforms.ToTensor(),
+        ])
+        meta = {"model": model_name, "architecture": PIXELS, "library": "torchvision",
+                "pretrained": None, "weights": None, "init_seed": None,
+                "layer": f"raw pixels, {PIXEL_SIZE}x{PIXEL_SIZE}x3 flattened",
+                "preprocessing": repr(transform)}
+        return model.eval(), transform, meta
 
     if arch in TORCHVISION_WEIGHTS:
         enum_name, member = TORCHVISION_WEIGHTS[arch].split(".")
@@ -196,7 +213,7 @@ def extract_features(model_name: str, image_paths, concept_ids, *, layer: str = 
     """Run a model over images and return a FeatureSet. Needs the features extra (torch, timm).
 
     model_name: a name from docs/model_inventory.csv (e.g. resnet50.tv_in1k,
-    resnet50.untrained_s0, alexnet, resnet50_clip.openai).
+    resnet50.untrained_s0, alexnet, resnet50_clip.openai), or "pixels" for the raw-pixel floor.
     image_paths, concept_ids: one entry per image, in the order to keep.
     layer: only "penultimate" is supported (CLIP: its final image embedding).
     num_workers: processes decoding images; default = CPUs given to the job.

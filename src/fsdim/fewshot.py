@@ -79,13 +79,17 @@ def _pair_rng(seed: int, key_a: str, key_b: str) -> np.random.Generator:
 
 
 def pairwise_error_matrix(concepts: list[np.ndarray], m: int, n_episodes: int,
-                          seed: int, keys: list[str] | None = None) -> np.ndarray:
+                          seed: int, keys: list[str] | None = None,
+                          rows=None) -> np.ndarray:
     """K x K matrix; entry [a, b] is the error on concept a when paired with b. Diagonal is nan.
 
     concepts: list of (P, N) feature arrays, one per concept.
     keys: one id per concept (e.g. its wnid). Each pair's random draws depend only on the seed
     and the two keys, so a pair gives the same result in a pilot subset as in the full run,
     whatever the list order. Defaults to the list positions, which loses that property.
+    rows: if given, compute only the pairs (i, j > i) for i in rows and leave the other
+    entries NaN. Splitting range(K) into parts and adding the results (NaN as 0) gives the
+    full matrix, so parts can run in parallel processes. Default: all rows.
 
     Mean accuracy = 1 - nanmean(matrix), Sorscher's summary statistic.
     """
@@ -95,7 +99,7 @@ def pairwise_error_matrix(concepts: list[np.ndarray], m: int, n_episodes: int,
         raise ValueError("keys must give one unique id per concept")
 
     errors = np.full((K, K), np.nan)
-    for i in range(K):
+    for i in (range(K) if rows is None else rows):
         for j in range(i + 1, K):
             rng = _pair_rng(seed, keys[i], keys[j])
             # The concept with the smaller key always goes first, so its training images are

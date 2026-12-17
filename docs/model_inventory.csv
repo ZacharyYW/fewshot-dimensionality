@@ -72,3 +72,4 @@ vit_base_patch32_224.untrained_s0,ViT,control,timm,none (random init),768,,,,"un
 resmlp_12_224.untrained_s0,ResMLP,control,timm,none (random init),384,,,,"untrained control: same architecture as resmlp_12_224.fb_in1k; random init, seed 0"
 resmlp_24_224.untrained_s0,ResMLP,control,timm,none (random init),384,,,,"untrained control: same architecture as resmlp_24_224.fb_in1k; random init, seed 0"
 resmlp_36_224.untrained_s0,ResMLP,control,timm,none (random init),384,,,,"untrained control: same architecture as resmlp_36_224.fb_in1k; random init, seed 0"
+pixels,Pixels,floor,torchvision,none (raw image),3072,,,,"raw-pixel accuracy floor: 32x32 RGB in [0, 1], flattened; no network. Not a model: excluded from the across-model correlations"

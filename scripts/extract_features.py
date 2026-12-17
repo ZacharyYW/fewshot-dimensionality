@@ -19,6 +19,7 @@ Run on a GPU node (Oscar batch job):
     uv run python scripts/extract_features.py --list --pilot          # show what would run
     uv run python scripts/extract_features.py --models resnet50.tv_in1k
     uv run python scripts/extract_features.py --trained
+    uv run python scripts/extract_features.py --models pixels     # raw-pixel floor
 """
 
 from __future__ import annotations
@@ -53,6 +54,11 @@ def is_untrained(row: dict) -> bool:
     return row["paper"] == "control"
 
 
+def is_floor(row: dict) -> bool:
+    """The raw-pixel floor: not a model, so neither trained nor untrained."""
+    return row["paper"] == "floor"
+
+
 def select_models(rows: list[dict], *, names: list[str] | None, pilot: bool,
                   trained: bool, untrained: bool) -> list[dict]:
     """Pick inventory rows by explicit names, or by the pilot / trained / untrained flags."""
@@ -62,7 +68,7 @@ def select_models(rows: list[dict], *, names: list[str] | None, pilot: bool,
         if unknown:
             raise SystemExit(f"Not in {INVENTORY.name}: {unknown}")
         return [by_name[n] for n in names]
-    chosen = rows
+    chosen = [r for r in rows if not is_floor(r)]  # the pixel floor runs only by name
     if pilot:
         chosen = [r for r in chosen if r["pilot"] == "yes"]
     if trained and not untrained:
