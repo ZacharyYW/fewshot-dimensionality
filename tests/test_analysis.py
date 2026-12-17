@@ -235,3 +235,118 @@ def test_format_table():
     assert lines[0].split() == ["measure", "r", "lo"]
     assert "0.512" in lines[2] and "-0.200" in lines[3]
     assert an.format_table([]) == "(empty)"
+
+
+# ---------------------------------------------------------------- weights and clusters
+
+def test_weighted_statistics_equal_the_repeated_sample():
+    """A resample's weighted statistic equals the statistic on the models repeated."""
+    rng = np.random.default_rng(0)
+    n = 25
+    x = np.round(rng.standard_normal(n), 1)  # ties
+    y = np.round(x + rng.standard_normal(n), 1)
+    C = rng.standard_normal((n, 2))
+    W = np.stack([np.bincount(rng.integers(0, n, n), minlength=n) for _ in range(5)]).astype(float)
+    for b, w in enumerate(W):
+        idx = np.repeat(np.arange(n), w.astype(int))
+        assert an._stat(x, y, W, "pearson")[b] == pytest.approx(stats.pearsonr(x[idx], y[idx])[0])
+        assert an._stat(x, y, W, "spearman")[b] == pytest.approx(
+            stats.spearmanr(x[idx], y[idx])[0])
+        np.testing.assert_allclose(an._weighted_ranks(x, W)[b][w > 0],
+                                   _ranks_of_repeated(x, w)[w > 0])
+        for method in ("pearson", "spearman"):
+            assert an._stat(x, y, W, method, C)[b] == pytest.approx(
+                an.partial_corr(x[idx], y[idx], C[idx], method))
+
+
+def _ranks_of_repeated(x, w):
+    idx = np.repeat(np.arange(len(x)), w.astype(int))
+    r = stats.rankdata(x[idx])
+    out = np.full(len(x), np.nan)
+    out[idx] = r
+    return out
+
+
+def test_resample_weights():
+    W = an._resample_weights(10, 50, seed=0)
+    assert W.shape == (50, 10) and (W.sum(1) == 10).all()
+    groups = np.array(list("aaabbbbccd"))
+    Wg = an._resample_weights(10, 50, seed=0, groups=groups)
+    for g in "abcd":  # members of a group always share a count
+        members = Wg[:, groups == g]
+        assert (members == members[:, :1]).all()
+    assert (Wg[:, groups == "a"][:, 0] + Wg[:, groups == "b"][:, 0] + Wg[:, groups == "c"][:, 0]
+            + Wg[:, groups == "d"][:, 0] == 4).all()  # 4 groups drawn per resample
+    with pytest.raises(ValueError):
+        an._resample_weights(10, 0, seed=0)
+
+
+def _families(n_fam=10, per=4, spread=0.05, seed=0):
+    """Families of near-identical models: the evidence is n_fam points, not n_fam * per."""
+    rng = np.random.default_rng(seed)
+    fx, fy = rng.standard_normal(n_fam), rng.standard_normal(n_fam)
+    fy = 0.5 * fx + np.sqrt(0.75) * fy
+    g = np.repeat(np.arange(n_fam), per)
+    x = fx[g] + spread * rng.standard_normal(len(g))
+    y = fy[g] + spread * rng.standard_normal(len(g))
+    return x, y, g
+
+
+def test_cluster_bootstrap_is_wider_for_clustered_models():
+    widths = []
+    for s in range(10):
+        x, y, g = _families(seed=s)
+        _, (lo, hi) = an.bootstrap_corr(x, y, 1000, seed=0)
+        _, (glo, ghi) = an.bootstrap_corr(x, y, 1000, seed=0, groups=g)
+        widths.append((ghi - glo) / (hi - lo))
+    assert np.median(widths) > 1.5  # sqrt(4) = 2 in the limit of identical members
+
+
+def test_cluster_bootstrap_with_singleton_groups_matches_model_bootstrap():
+    x, y = _xy(n=50)
+    _, (lo, hi) = an.bootstrap_corr(x, y, 4000, seed=0)
+    _, (glo, ghi) = an.bootstrap_corr(x, y, 4000, seed=1, groups=np.arange(50))
+    assert glo == pytest.approx(lo, abs=0.05) and ghi == pytest.approx(hi, abs=0.05)
+
+
+def test_cluster_bootstrap_drops_nan_rows_with_their_groups():
+    x, y, g = _families()
+    xn = x.copy()
+    xn[:3] = np.nan
+    a = an.bootstrap_corr(xn, y, 500, seed=0, groups=g)
+    b = an.bootstrap_corr(x[3:], y[3:], 500, seed=0, groups=g[3:])
+    assert a == b
+    d = an.paired_corr_difference(xn, x, y, 200, seed=0, groups=g)
+    assert np.isfinite(d[0]) and np.isfinite(d[1]).all()
+
+
+def test_bootstrap_partial_corr_two_controls():
+    rng = np.random.default_rng(4)
+    C = rng.standard_normal((60, 2))
+    x = C @ [1.0, 0.5] + rng.standard_normal(60)
+    y = 0.6 * x + C @ [0.5, 1.0] + rng.standard_normal(60)
+    r, (lo, hi) = an.bootstrap_partial_corr(x, y, C, 1000, seed=0)
+    assert r == pytest.approx(an.partial_corr(x, y, C))
+    assert lo < r < hi and lo > 0
+    g = np.repeat(np.arange(20), 3)
+    rg, (glo, ghi) = an.bootstrap_partial_corr(x, y, C, 1000, seed=0, groups=g)
+    assert rg == r and glo < r < ghi
+
+
+def test_predictor_table_several_controls_and_cluster():
+    cols = demo_results(seed=0)
+    cols["log_width"] = np.log(cols["width"])
+    mask = an.model_mask(cols, "trained")
+    rows = an.predictor_table(cols, ["pr_concept", "log_width"], "acc_m5", mask, 300, seed=0,
+                              control=["imagenet1k_top1", "log_width"], cluster="family")
+    assert rows[0]["controls"] == "imagenet1k_top1+log_width"
+    assert rows[0]["n_partial"] == 37
+    assert "partial_r" not in rows[1]  # a control is not partialled on itself
+    naive = an.predictor_table(cols, ["pr_concept"], "acc_m5", mask, 300, seed=0)
+    assert naive[0]["r"] == rows[0]["r"]
+    untrained = an.predictor_table(cols, ["pr_concept"], "acc_m5", an.model_mask(cols, "untrained"),
+                                   300, seed=0, control="log_width", cluster="family")
+    assert untrained[0]["n_partial"] == 34
+    cmp = an.compare_predictors(cols, ["pr_concept", "pr_pooled"], "acc_m5", mask, 300, 0,
+                                cluster="family")
+    assert cmp[0]["lo"] <= cmp[0]["diff"] <= cmp[0]["hi"]

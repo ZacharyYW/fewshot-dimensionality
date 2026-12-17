@@ -66,6 +66,50 @@ The study is informative even if the expected result holds, because the comparis
 
 A likely reviewer critique is that the first outcome is predictable from prior work. Research questions 2 and 3 are our answer to it.
 
+## Primary analysis
+
+**Status: DRAFT, to be agreed by both of us before we look at `results.csv`.** Fixing it before seeing the data matters because the results table supports well over 100 correlations (9 dimensionality columns × 3 model groups × 2 correlation methods × 5 values of m, plus partial correlations) from about 37 models, so some will look significant by chance. Only what is listed here is reported as a test of our hypotheses; everything else is labeled exploratory. `notebooks/step10_results.ipynb` section 1 computes exactly this.
+
+**Models.** Trained models without CLIP: 37 models in 11 architecture families (inventory `family` column). CLIP is excluded from the primary analysis because its training data cannot be checked against the held-out concepts and it has no ImageNet-1k top-1 for the partial correlation; results with CLIP are reported as a robustness check. Untrained controls and the pixel floor are not part of it.
+
+**Outcome.** 5-shot prototype accuracy (`acc_m5`): 1 minus the mean error over all ordered pairs of the selected concepts, exact routine (training images never scored), 5 episodes per pair.
+
+**Predictors (the four quantities).**
+
+| Quantity | Column | Note |
+| --- | --- | --- |
+| Participation ratio, per concept | `pr_concept` | |
+| Participation ratio, pooled | `pr_pooled` | |
+| Intrinsic dimension, per concept | `id_concept_k20` | K = 20, not 50: see below |
+| Intrinsic dimension, pooled | `id_pooled_k50` | K = 50, Yu's value |
+
+Per-concept K changes from 50 to 20 because extraction kept at most 100 images per concept (`docs/updates.md`, Dec 16), not the ~500 assumed when K = 50 was chosen. At K = 50 each point's neighborhood would be half of its concept, which is no longer local and is where the estimator's sample-size bias is largest (`docs/step2_estimators.md`, S2). The other K values are exploratory.
+
+**Statistic.** Spearman ρ across models, because with ~37 models one unusual network (e.g. AlexNet) can drive a Pearson r. The Figure 1E replication uses Pearson r to compare with Sorscher's 0.92.
+
+**Uncertainty.** 95% percentile bootstrap that resamples whole architecture families, not models (10,000 resamples, seed 0). Models in a family (ResNet18–152, ConvNeXt atto–large) share most of their design, so treating them as independent would make intervals too narrow. Permutation p-values assume independent models and are secondary.
+
+**Hypotheses and decision rules.** A quantity *predicts* accuracy if its 95% interval excludes 0.
+
+| | Hypothesis | Test |
+| --- | --- | --- |
+| H1 (RQ1) | Lower pooled ID goes with higher accuracy | ρ(`id_pooled_k50`, acc) < 0 |
+| H2 (Sorscher) | Higher per-concept PR goes with higher accuracy | ρ(`pr_concept`, acc) > 0 |
+| H3 (RQ3, step 2 S4) | Pooled PR goes with *lower* accuracy | ρ(`pr_pooled`, acc) < 0 |
+| H4 (RQ1, per concept) | Lower per-concept ID goes with higher accuracy | ρ(`id_concept_k20`, acc) < 0 |
+| C1 (RQ2) | PR vs ID, per concept | paired family bootstrap of \|ρ(`pr_concept`)\| − \|ρ(`id_concept_k20`)\| |
+| C2 (RQ2) | PR vs ID, pooled | \|ρ(`pr_pooled`)\| − \|ρ(`id_pooled_k50`)\| |
+| C3 (RQ3) | Scope, PR | \|ρ(`pr_concept`)\| − \|ρ(`pr_pooled`)\|, and whether the signs differ |
+| C4 (RQ3) | Scope, ID | \|ρ(`id_concept_k20`)\| − \|ρ(`id_pooled_k50`)\| |
+
+Comparisons C1–C4 are two-sided and use strength (\|ρ\|), since the expected signs differ. One measure "predicts better" only if the paired interval excludes 0; otherwise we report that the data cannot tell them apart. With 11 families we expect intervals of roughly ±0.2–0.3, so a null comparison is a likely and reportable outcome. No correction for multiple comparisons across these eight; everything outside them is exploratory.
+
+**Beyond model quality and width.** For each quantity, report the partial ρ controlling for ImageNet-1k top-1, and controlling for top-1 and log feature width together (widths range from 192 to 4,096, and pooled PR is capped by width). A quantity predicts accuracy *beyond model quality* only if the partial interval also excludes 0.
+
+**Check before interpreting (gate).** (a) ResNet50 (`resnet50.tv_in1k`) 5-shot accuracy close to, and somewhat below, Sorscher's 98.6%: below because our exact routine never scores training images. (b) Figure 1E: positive Pearson r between top-1 and 5-shot accuracy, compared with their 0.92. If either fails badly, we debug before reporting anything else.
+
+**Exploratory (labeled as such).** Other K values; m = 1, 2, 3, 10; Pearson versions; with CLIP; untrained controls (partial on log width only); within-model analysis across concepts.
+
 ## Step-by-step plan
 
 We replicate first, then change one thing at a time. Each step ends with a check to pass before moving on.
@@ -79,10 +123,11 @@ The phases below are the overall roadmap. We build them in this order, starting 
 | 0 | Data and GPU access | 1 | `data_requirements.md` | In progress |
 | 1 | Repo skeleton and feature-file format | 5 | `README.md` | Done |
 | 2 | Dimensionality estimators, tests, behavior studies | 6, estimator part of 4 | `step2_plan.md`, `step2_estimators.md` | Done, accepted Dec 8 |
-| 3 | Few-shot prototype learning, tests, behavior studies | 2 (code) | `step3_plan.md` | Planned, next |
-| 4 | Feature extraction smoke test (ResNet50) | 1 | | Needs data |
-| 5 | Reproduce 5-shot accuracy on a concept subset | 2 | | Needs data |
-| 6 | Four quantities on real features; reproduce Figure 1E | 3, 6 | | Needs data |
+| 3 | Few-shot prototype learning, tests, behavior studies | 2 (code) | `step3_plan.md` | Code and unit tests done; behavior studies not done |
+| 4 | Feature extraction (all 73 models + pixel floor) | 1 | `updates.md` (Dec 16) | Done |
+| 5 | Reproduce 5-shot accuracy (full concept set) | 2 | "Primary analysis", gate | Results expected Dec 17 |
+| 6 | Four quantities on real features; reproduce Figure 1E | 3, 6 | `step10_results.ipynb` | Results expected Dec 17 |
+| 10 | Full run and comparison | 10 | "Primary analysis", `step10_results.ipynb` | Analysis code ready; results expected Dec 17 |
 
 ### Phase 1: Replicate
 
@@ -125,7 +170,7 @@ None of these is part of the design above yet.
 - [ ] **Backup if the ImageNet-21k images are not available in time.** Run the few-shot task on another concept dataset that can be downloaded directly (e.g. THINGS), reported as a departure from Sorscher. Steps 1–3 would then no longer be a replication.
 - [x] **Rethink the pixel floor.** Decided: keep raw pixels only as an accuracy floor and for comparisons across concepts, since pixel metrics do not change from model to model and cannot be correlated across models. The across-model floor is the untrained controls in the design above.
 - [ ] **Size the subset with a pilot.** For example, 100 concepts at 500 images each is 50,000 images per model, a tenth of the full set. Step 3 measures the few-shot compute cost that this depends on.
-- [ ] **Control for model quality.** Report partial correlations controlling for ImageNet-1k accuracy, since better models may score better on every measure.
+- [ ] **Control for model quality.** Report partial correlations controlling for ImageNet-1k accuracy, since better models may score better on every measure. Draft in "Primary analysis": also control for log feature width.
 - [ ] **Number of models.** The across-model correlation has one data point per model. A power simulation should check how many models are needed to tell two measures apart, or whether to add a within-model analysis across concept pairs.
 
 ## Open questions
