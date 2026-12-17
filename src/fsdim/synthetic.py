@@ -74,3 +74,49 @@ def gaussian_concepts(
         blocks.append(centers[c] + embed(z, ambient, rng))
     labels = np.repeat(np.arange(n_concepts), P)
     return np.concatenate(blocks), labels
+
+
+def demo_results(n_trained: int = 39, n_untrained: int = 34, n_clip: int = 2,
+                 seed: int = 0) -> dict[str, np.ndarray]:
+    """A fake results table with the columns of scripts/compute_results.py's results.csv.
+
+    For testing the analysis and figures before real results exist; the numbers mean nothing.
+    Built-in structure, so tests can check it is recovered: among trained models a latent
+    quality q raises ImageNet top-1, few-shot accuracy and per-concept participation ratio, and
+    lowers pooled participation ratio and intrinsic dimension (more strongly at small K).
+    Untrained controls have low accuracy and no such relation. The last row is the pixel floor;
+    the last n_clip trained models are marked CLIP and have no ImageNet top-1.
+    """
+    rng = np.random.default_rng(seed)
+    n = n_trained + n_untrained
+    untrained = np.r_[np.zeros(n_trained, bool), np.ones(n_untrained, bool)]
+    q = np.where(untrained, 0.0, rng.standard_normal(n))
+    noise = lambda scale: scale * rng.standard_normal(n)  # noqa: E731
+
+    cols: dict[str, np.ndarray] = {
+        "model": np.array([f"trained_{i:02d}" for i in range(n_trained)]
+                          + [f"untrained_{i:02d}" for i in range(n_untrained)] + ["pixels"]),
+        "family": np.array([f"family_{i % 8}" for i in range(n)] + ["pixels"]),
+        "untrained": np.r_[untrained, False],
+        "floor": np.r_[np.zeros(n, bool), True],
+        "clip": np.r_[np.arange(n) >= n_trained - n_clip, False] & np.r_[~untrained, False],
+    }
+    top1 = np.where(untrained, np.nan, 76 + 5 * q + noise(1.5))
+    top1[n_trained - n_clip:n_trained] = np.nan
+    acc5 = np.where(untrained, 0.80 + noise(0.02), 0.95 + 0.015 * q + noise(0.004))
+    cols["imagenet1k_top1"] = np.r_[top1, np.nan]
+    cols["n_images"] = np.full(n + 1, 98_000.0)
+    cols["width"] = np.r_[rng.choice([512, 768, 1024, 2048, 4096], n), 3072].astype(float)
+    cols["n_concepts"] = np.full(n + 1, 980.0)
+    cols["pr_concept"] = np.r_[np.where(untrained, 8, 15) + 2.0 * q + noise(1.5), 3.0]
+    cols["pr_pooled"] = np.r_[np.where(untrained, 20, 40) - 6.0 * q + noise(4.0), 10.0]
+    for K in (10, 20, 50):
+        cols[f"id_concept_k{K}"] = np.r_[25 - 3 * q * (10 / K) ** 0.5 + noise(1.0), 15.0]
+    for K in (10, 20, 50, 100):
+        cols[f"id_pooled_k{K}"] = np.r_[30 - 4 * q * (10 / K) ** 0.5 + noise(1.0), 18.0]
+    floor_acc = 0.70
+    for m, shift in ((1, -0.12), (2, -0.06), (3, -0.03), (5, 0.0), (10, 0.015)):
+        cols[f"acc_m{m}"] = np.r_[np.clip(acc5 + shift * (1.3 - acc5), 0, 1),
+                                  floor_acc + shift]
+    cols["warnings"] = np.array([""] * (n + 1))
+    return cols
