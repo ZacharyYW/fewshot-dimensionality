@@ -4,6 +4,32 @@ Dated log of what changed, decisions with reasons, and open questions. Newest en
 Add an entry at the top after each change. Design decisions also go in the proposal or
 `docs/data_requirements.md`, which stay the source of truth.
 
+## 2026-12-16 — ZacharyYW — primary analysis draft; family bootstrap; width control
+
+**Summary:** A draft "Primary analysis" section in the proposal fixes what we test before
+`results.csv` exists. Intervals now resample architecture families, and partial correlations
+also control for log feature width. **The draft needs wung-josh's agreement before either of
+us looks at the results.**
+
+### Changed
+- Proposal: new "Primary analysis" section (draft): trained models without CLIP, 5-shot
+  accuracy, Spearman ρ, family-level bootstrap, hypotheses H1–H4 and comparisons C1–C4, partial
+  correlations on top-1 and on top-1 + log width, and a gate (ResNet50 vs 98.6%, Figure 1E)
+  before interpreting. Implementation-order table brought up to date.
+- `fsdim.analysis`: bootstraps take `groups` (resample whole families); partial correlations
+  and `predictor_table` take several controls; `predictor_table`/`compare_predictors` take
+  `cluster`. Every statistic is now computed from resample weights, tested equal to computing
+  on the repeated models. 7 new tests.
+- `notebooks/step10_results.ipynb`: section 1 computes exactly the primary analysis and writes
+  `primary.csv` and `primary_comparisons.csv`; it also prints the model-level vs family-level
+  interval widths. Later sections use family-level intervals and the log-width control.
+
+### Open — needs an answer
+1. Agree on (or change) the primary analysis, especially: per-concept ID at K = 20 instead of
+   50 (at most 100 images per concept), Spearman instead of Pearson, and CLIP excluded.
+2. The 11 families come from the inventory's `family` column, where Wide ResNet, ResNeXt and
+   ResNet are separate families and DeiT is grouped with ViT. Is that the grouping we want?
+
 ## 2026-12-16 — ZacharyYW — analysis code, tests, results notebook
 
 **Summary:** `src/fsdim/analysis.py` is implemented, the few-shot, feature and script code has
