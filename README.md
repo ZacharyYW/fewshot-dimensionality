@@ -36,7 +36,9 @@ to `slurm/<name>.local.sbatch` (git-ignored) and fill in the placeholders.
 - `src/fsdim/features.py`: `FeatureSet` files, the boundary between extraction and analysis
 - `src/fsdim/dimension.py`: participation ratio and MLE intrinsic dimension (stubs, step 2)
 - `src/fsdim/fewshot.py`: m-shot prototype learning (stubs, step 3)
-- `src/fsdim/analysis.py`: across-model correlations (stubs, step 6)
+- `src/fsdim/analysis.py`: across-model correlations: bootstrap intervals, partial and paired
+  comparisons, reading `results.csv`
+- `notebooks/step10_results.ipynb`: figures and tables from `results.csv` (demo data if absent)
 - `notebooks/`: behavior studies and figures (outputs stripped on commit)
 - `tests/reference_impl.py`: transcriptions of Sorscher's functions for parity tests
 - `scripts/check_concepts.py`: which evaluation concepts are truly held out

@@ -4,6 +4,41 @@ Dated log of what changed, decisions with reasons, and open questions. Newest en
 Add an entry at the top after each change. Design decisions also go in the proposal or
 `docs/data_requirements.md`, which stay the source of truth.
 
+## 2026-12-16 — ZacharyYW — analysis code, tests, results notebook
+
+**Summary:** `src/fsdim/analysis.py` is implemented, the few-shot, feature and script code has
+unit tests (121 tests pass), and `notebooks/step10_results.ipynb` turns `results.csv` into
+figures and tables. Ready for the real `results.csv`.
+
+### Changed
+- `src/fsdim/analysis.py`: `load_results` (reads `results.csv`), `model_mask` (trained /
+  untrained, with or without CLIP; the pixel floor is never included), `corr`,
+  `bootstrap_corr`, `paired_corr_difference` (optionally on |r|, since PR and ID are expected
+  to have opposite signs), `partial_corr`, `bootstrap_partial_corr`, `permutation_pvalue`,
+  `predictor_table`, `compare_predictors`. Bootstraps resample models; rows with a missing
+  value are dropped per statistic and the count used is reported.
+- `fsdim.synthetic.demo_results`: a fake table with `results.csv`'s columns and built-in
+  structure, for tests and for running the notebook before real results exist.
+- Tests: `tests/test_fewshot.py` (the 3b list in `docs/step3_plan.md`, including exact parity
+  with Sorscher's `mshot_err`), `tests/test_analysis.py`, `tests/test_features_models.py`
+  (needs the features extra; checks every inventory width on the meta device, untrained seeding,
+  pixel and model extraction, no downloads), `tests/test_scripts_pipeline.py` (both scripts;
+  runs select -> rows -> `results.csv` on fake features and reads it back with
+  `fsdim.analysis`).
+- `notebooks/step10_results.ipynb`: reads `$FSDIM_DATA/results/results.csv` (or
+  `$FSDIM_RESULTS`); without it, uses the demo table and stamps every figure "DEMO DATA".
+  Figures F1 (top-1 vs 5-shot, Sorscher Fig. 1E), F2 (four quantities vs 5-shot), F3 (forest
+  plot, plain and partial on top-1), F4 (r vs K), F5 (paired |r| differences), F6 (correlations
+  among measures), F7 (accuracy vs m, and r vs m). Tables `predictor_table.csv` and
+  `paired_comparisons.csv`. All in `results/step10/`.
+
+### Open — needs an answer
+1. The notebook uses 10,000 bootstrap resamples and 9,999 permutations, seed 0. Fine?
+2. The step 3 behavior studies (F1–F3 in `docs/step3_plan.md`) and `docs/step3_fewshot.md`
+   are still not written; only the 3b unit tests are done.
+3. CLIP's widths are blank in `docs/model_inventory.csv`: the image embeddings are 1024
+   (`resnet50_clip.openai`) and 512 (`vit_base_patch32_clip_224.openai`), checked with timm.
+
 ## 2026-12-16 — wung-josh — extraction done; results script; pixel floor
 
 **Summary:** Features for all 73 models (39 trained, 34 untrained) are extracted.
