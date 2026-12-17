@@ -1,7 +1,20 @@
 import numpy as np
 import pytest
 
-from fsdim.features import FeatureSet, drop_duplicates, random_projection
+import importlib.util
+from pathlib import Path
+
+from fsdim.features import FeatureSet, drop_duplicates, parse_model_name, random_projection
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def _inventory():
+    spec = importlib.util.spec_from_file_location("extract_features",
+                                                  SCRIPTS / "extract_features.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.load_inventory()
 
 
 def _fs(n=6, N=4):
@@ -57,3 +70,35 @@ def test_random_projection_roughly_preserves_distances():
 def test_drop_duplicates_keeps_equal_norm_distinct_rows():
     X = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 0.0]])  # rows 0 and 1 share a norm
     np.testing.assert_array_equal(drop_duplicates(X), [0, 1])
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("resnet50.untrained_s1", ("resnet50", False, 1)),
+    ("resnet50.untrained_s0", ("resnet50", False, 0)),
+    ("vit_base_patch16_224.untrained_s2", ("vit_base_patch16_224", False, 2)),
+    ("resnet50.tv_in1k", ("resnet50.tv_in1k", True, None)),
+    ("alexnet", ("alexnet", True, None)),
+    ("alexnet.untrained_s0", ("alexnet", False, 0)),
+    ("pixels", ("pixels", True, None)),
+])
+def test_parse_model_name(name, expected):
+    assert parse_model_name(name) == expected
+
+
+def test_every_inventory_name_parses():
+    for row in _inventory():
+        arch, pretrained, seed = parse_model_name(row["model"])
+        assert pretrained == (row["paper"] != "control"), row["model"]
+        assert (seed is None) == pretrained
+
+
+def test_drop_duplicates_rounding():
+    X = np.array([[1.0, 2.0], [1.0 + 1e-9, 2.0], [1.0, 2.1]])
+    np.testing.assert_array_equal(drop_duplicates(X), [0, 2])
+
+
+def test_load_rejects_pickles(tmp_path):
+    np.savez(tmp_path / "bad.npz", features=np.zeros((2, 2)), image_ids=np.array(["a", "b"]),
+             concept_ids=np.array(["c", "c"]), meta=np.array({"x": 1}, dtype=object))
+    with pytest.raises(ValueError):
+        FeatureSet.load(tmp_path / "bad.npz")
