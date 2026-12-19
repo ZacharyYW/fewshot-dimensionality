@@ -18,10 +18,13 @@ Three steps, run in this order:
    Few-shot accuracy at each m (default 1 2 3 5 10, 5 episodes per pair, all concept pairs),
    participation ratio per concept and pooled, and local intrinsic dimension per concept
    (K = 10, 20, 50) and pooled (K = 10, 20, 50, 100). A model whose row exists is skipped.
-   Each model first drops images whose feature vector duplicates an earlier image's in that
-   model (see drop_model_duplicates); every measure uses the rest. Rows made before that rule
-   are updated with --redo-if-duplicates (reruns only models that have duplicates):
+   Duplicate feature vectors within a model are kept by default. With --drop-duplicates, a
+   model first drops images whose feature vector duplicates an earlier image's in that model
+   (see drop_model_duplicates) and every measure uses the rest. This was used only for the 8
+   untrained ResNets whose pooled ID failed on duplicate vectors, rerun on their existing rows:
        uv run python scripts/compute_results.py --models resnet50.untrained_s0 --redo-if-duplicates
+   The rule rounds to 6 decimals, so it is not safe for every model: untrained GoogLeNet's
+   features are so small that all of its vectors round to the same one.
 
 3. Combine the rows into one table:
        uv run python scripts/compute_results.py --combine
@@ -48,7 +51,8 @@ results.csv columns, one row per model, sorted by model name:
     n_images          images selected (n_concepts x images per concept), the same for every model
     n_dup             of those, images dropped because their feature vector duplicated an
                       earlier image's in this model (rounded to 6 decimals); every measure
-                      below uses n_images - n_dup images
+                      below uses n_images - n_dup images. Empty if the model was not checked
+                      (only models run with --drop-duplicates or --redo-if-duplicates are)
     width             feature width N
     n_concepts        concepts used
     pr_concept        participation ratio of each concept's images, averaged over concepts
@@ -249,9 +253,13 @@ def drop_model_duplicates(X: np.ndarray, labels: np.ndarray,
 
     The selection already removed images that are duplicates in the reference model, but a
     model (e.g. an untrained ResNet) can still map two different images to the same vector;
-    local ID is undefined at a zero neighbor distance. Each model drops its own duplicates
-    (first copy kept, in selection order) before every measure. Returns the kept features
-    and labels and the dropped image ids.
+    local ID is undefined at a zero neighbor distance. A model run with this drops its own
+    duplicates (first copy kept, in selection order) before every measure. Returns the kept
+    features and labels and the dropped image ids.
+
+    Rounding to 6 decimals is an absolute cutoff: for a model whose feature values are all
+    below 5e-7 (untrained GoogLeNet) every vector rounds to the same one. Use it only on
+    models whose pooled ID failed on duplicate points.
     """
     keep = drop_duplicates(X)
     drop = np.setdiff1d(np.arange(len(X)), keep)
@@ -260,9 +268,9 @@ def drop_model_duplicates(X: np.ndarray, labels: np.ndarray,
 
 def redo_if_duplicates(name: str, selection: dict, root: Path, m_values: list[int],
                        n_episodes: int, seed: int, workers: int) -> None:
-    """For a row made before models dropped their own duplicate vectors: rerun the whole row
-    if this model has duplicates; otherwise keep its numbers (dropping nothing gives the same
-    result) and only add n_dup = 0."""
+    """For an existing row: rerun the whole row with --drop-duplicates if this model has
+    duplicate vectors; otherwise keep its numbers (dropping nothing gives the same result) and
+    only add n_dup = 0. Meant for the models whose pooled ID failed on duplicate points."""
     out = root / "results" / "rows" / f"{name}.json"
     if not out.exists():
         log(f"{name}: no row yet, skipped (run --models first)")
@@ -276,7 +284,8 @@ def redo_if_duplicates(name: str, selection: dict, root: Path, m_values: list[in
     del X, labels
     if n_dup:
         log(f"{name}: {n_dup} duplicate vectors, rerunning the whole row")
-        run_model(name, selection, root, m_values, n_episodes, seed, workers, overwrite=True)
+        run_model(name, selection, root, m_values, n_episodes, seed, workers, overwrite=True,
+                  drop_dups=True)
         return
     keys = list(rec)
     i = keys.index("n_images") + 1
@@ -290,7 +299,7 @@ def redo_if_duplicates(name: str, selection: dict, root: Path, m_values: list[in
 
 
 def run_model(name: str, selection: dict, root: Path, m_values: list[int], n_episodes: int,
-              seed: int, workers: int, overwrite: bool) -> None:
+              seed: int, workers: int, overwrite: bool, drop_dups: bool = False) -> None:
     res = root / "results"
     out = res / "rows" / f"{name}.json"
     if out.exists() and not overwrite:
@@ -299,12 +308,16 @@ def run_model(name: str, selection: dict, root: Path, m_values: list[int], n_epi
     start = time.time()
     X, labels, meta = load_selected(root / "features" / f"{name}.npz", selection["image_ids"])
     n_selected = int(X.shape[0])
-    X, labels, dropped = drop_model_duplicates(X, labels, selection["image_ids"])
+    dropped: list[str] = []
+    if drop_dups:
+        X, labels, dropped = drop_model_duplicates(X, labels, selection["image_ids"])
     log(f"{name}: {X.shape[0]} images x {X.shape[1]} features"
         + (f" ({len(dropped)} duplicate vectors dropped)" if dropped else ""))
 
-    row: dict = {"model": name, "n_images": n_selected, "n_dup": len(dropped),
-                 "width": int(X.shape[1]), "n_concepts": int(len(np.unique(labels)))}
+    row: dict = {"model": name, "n_images": n_selected}
+    if drop_dups:
+        row["n_dup"] = len(dropped)
+    row.update({"width": int(X.shape[1]), "n_concepts": int(len(np.unique(labels)))})
     timings: dict = {}
 
     t = time.time()
@@ -335,9 +348,11 @@ def run_model(name: str, selection: dict, root: Path, m_values: list[int], n_epi
     record = {**row, "settings": {"m_values": m_values, "n_episodes": n_episodes, "seed": seed,
                                   "K_concept": K_CONCEPT, "K_pooled": K_POOLED,
                                   "per_concept": selection["per_concept"],
-                                  "workers": workers, "duplicate_rule": DUPLICATE_RULE},
-              "timings": timings, "warnings": warnings, "dropped_images": dropped,
-              "feature_meta": meta}
+                                  "workers": workers},
+              "timings": timings, "warnings": warnings, "feature_meta": meta}
+    if drop_dups:
+        record["settings"]["duplicate_rule"] = DUPLICATE_RULE
+        record["dropped_images"] = dropped
     tmp = out.with_suffix(".tmp")
     tmp.write_text(json.dumps(record, indent=1, default=str))
     tmp.replace(out)  # only a finished row gets the final name
@@ -391,9 +406,12 @@ def main() -> None:
     p.add_argument("--workers", type=int,
                    default=int(os.environ.get("SLURM_CPUS_PER_TASK", os.cpu_count() or 1)))
     p.add_argument("--overwrite", action="store_true", help="redo models whose row exists")
+    p.add_argument("--drop-duplicates", action="store_true",
+                   help="with --models: drop each model's duplicate feature vectors first "
+                        "(6-decimal rule; not safe for untrained GoogLeNet)")
     p.add_argument("--redo-if-duplicates", action="store_true",
-                   help="with --models: for rows made before n_dup existed, rerun only models "
-                        "that have duplicate vectors; others just gain n_dup = 0")
+                   help="with --models: for existing rows, rerun with --drop-duplicates only "
+                        "models that have duplicate vectors; others just gain n_dup = 0")
     args = p.parse_args()
 
     root = data_root()
@@ -408,7 +426,7 @@ def main() -> None:
         selection = json.loads((root / "results" / "selection.json").read_text())
         for name in args.models:
             run_model(name, selection, root, args.m, args.episodes, args.seed, args.workers,
-                      args.overwrite)
+                      args.overwrite, drop_dups=args.drop_duplicates)
     elif args.combine:
         run_combine(root)
     else:
