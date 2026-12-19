@@ -4,6 +4,36 @@ Dated log of what changed, decisions with reasons, and open questions. Newest en
 Add an entry at the top after each change. Design decisions also go in the proposal or
 `docs/data_requirements.md`, which stay the source of truth.
 
+## 2026-12-19 — wung-josh — results run; duplicate feature vectors per model
+
+**Summary:** All 74 results rows are computed and `results.csv` is sent. The script is updated
+to recompute metrics because different images get the same mapping (identical feature vectors)
+in some models; so far these are untrained ResNets.
+
+### Changed
+- Results run (Oscar): 95 images per concept, so 984 concepts x 95 = 93,480 images, the same
+  images for every model (`results/selection.json`). This answers open question 2 of the
+  2026-12-16 extraction entry. 241 duplicate images were removed first (reference model
+  `resnet50.tv_in1k`). Concepts kept at each value: 100 → 867, 99 → 937, 98 → 959,
+  95 → 984, 90 → 989.
+- Check against Sorscher: `resnet50.tv_in1k` 1-shot 0.920, 5-shot 0.986 (paper: 92.0%, 98.6%).
+- Pooled ID (all K) could not be computed for 8 untrained controls: `resnet34`, `resnet50`
+  (s0, s1, s2), `resnet101`, `resnet152`, `resnext50_32x4d`, `wide_resnet50_2`
+  (`.untrained_s*`). Cause, checked on `resnet50.untrained_s0`: two different images map to
+  bit-identical feature vectors, so a nearest-neighbor distance is 0 and local ID is
+  undefined. The images were de-duplicated on the trained ResNet-50, where the two differ.
+- `scripts/compute_results.py` (commit 10cd9e4): each model drops images whose feature vector
+  duplicates an earlier image's in that model (`features.drop_duplicates`, rounded to 6
+  decimals, first copy kept) before every measure: PR, ID and few-shot. New column `n_dup`;
+  `n_images` stays the selected count (93,480) for every model, and the measures use
+  `n_images - n_dup`. The dropped image ids are stored in each row file. New option
+  `--redo-if-duplicates` reruns only models that have duplicates; the others keep their
+  numbers and get `n_dup = 0`.
+
+### Still to do
+1. Rerun on Oscar with `--redo-if-duplicates`, combine, and send the updated `results.csv`.
+   Only rows with `n_dup > 0` change; trained models are expected to have none.
+
 ## 2026-12-16 — ZacharyYW — primary analysis draft; family bootstrap; width control
 
 **Summary:** A draft "Primary analysis" section in the proposal fixes what we test before
