@@ -6,9 +6,10 @@ Add an entry at the top after each change. Design decisions also go in the propo
 
 ## 2026-12-19 — wung-josh — results run; duplicate feature vectors per model
 
-**Summary:** All 74 results rows are computed and `results.csv` is sent. The script is updated
-to recompute metrics because different images get the same mapping (identical feature vectors)
-in some models; so far these are untrained ResNets.
+**Summary:** All 74 results rows are computed and `results.csv` is sent. In the first run,
+pooled local ID failed for 8 untrained ResNets because different images mapped to the same
+feature vector. Only those 8 are rerun, after dropping duplicate vectors with the 6-decimal
+rule.
 
 ### Changed
 - Results run (Oscar): 95 images per concept, so 984 concepts x 95 = 93,480 images, the same
@@ -22,17 +23,24 @@ in some models; so far these are untrained ResNets.
   (`.untrained_s*`). Cause, checked on `resnet50.untrained_s0`: two different images map to
   bit-identical feature vectors, so a nearest-neighbor distance is 0 and local ID is
   undefined. The images were de-duplicated on the trained ResNet-50, where the two differ.
-- `scripts/compute_results.py` (commit 10cd9e4): each model drops images whose feature vector
-  duplicates an earlier image's in that model (`features.drop_duplicates`, rounded to 6
-  decimals, first copy kept) before every measure: PR, ID and few-shot. New column `n_dup`;
-  `n_images` stays the selected count (93,480) for every model, and the measures use
-  `n_images - n_dup`. The dropped image ids are stored in each row file. New option
-  `--redo-if-duplicates` reruns only models that have duplicates; the others keep their
-  numbers and get `n_dup = 0`.
+- Decision: the duplicate-dropping rule (`features.drop_duplicates`: rows equal after
+  rounding to 6 decimals, first copy kept) is applied only to those 8 untrained ResNets, before
+  every measure (PR, ID and few-shot). The other 66 models keep their first-run rows; we
+  assume they have no duplicate vectors, since their pooled ID ran without error.
+- Why not every model: the rule rounds to a fixed 6 decimals, and untrained GoogLeNet's
+  feature values are all below 5e-7, so every one of its vectors rounds to the same one (it
+  would keep 1 image of 93,480). A check job that ran the rule over the other models was
+  stopped at that point; the 25 models it reached before GoogLeNet have `n_dup = 0`, and
+  `n_dup` is empty for the rest (not checked).
+- `scripts/compute_results.py`: duplicate dropping is off by default; `--drop-duplicates`
+  turns it on for a run, and `--redo-if-duplicates` reruns an existing row with it on if the
+  model has duplicates (else only adds `n_dup = 0`). Column `n_dup` = images dropped;
+  `n_images` stays the selected count (93,480) for every model, so a rerun model's measures
+  use `n_images - n_dup`. The dropped image ids are stored in each row file.
 
 ### Still to do
-1. Rerun on Oscar with `--redo-if-duplicates`, combine, and send the updated `results.csv`.
-   Only rows with `n_dup > 0` change; trained models are expected to have none.
+1. Finish the rerun of the 8 on Oscar, check each dropped only a few images, combine, and send
+   the updated `results.csv`. Only those 8 rows change.
 
 ## 2026-12-16 — ZacharyYW — primary analysis draft; family bootstrap; width control
 
